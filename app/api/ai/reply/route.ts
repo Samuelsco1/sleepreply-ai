@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateCustomerReply } from "@/lib/ai/reply-engine";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 type ReplyRequestBody = {
   conversationId?: string;
@@ -58,7 +59,10 @@ export async function POST(request: NextRequest) {
     try {
       body = (await request.json()) as ReplyRequestBody;
     } catch {
-      return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid JSON request body." },
+        { status: 400 }
+      );
     }
 
     const conversationId = body.conversationId?.trim();
@@ -80,7 +84,6 @@ export async function POST(request: NextRequest) {
 
     const db = createSupabaseServerClient();
 
-    // This starter setup gives each user one workspace, owned through workspaces.owner_id.
     const { data: workspace, error: workspaceError } = await db
       .from("workspaces")
       .select("id")
@@ -89,7 +92,10 @@ export async function POST(request: NextRequest) {
 
     if (workspaceError) {
       console.error("Workspace lookup failed:", workspaceError.message);
-      return NextResponse.json({ error: "Unable to load workspace." }, { status: 500 });
+      return NextResponse.json(
+        { error: "Unable to load workspace." },
+        { status: 500 }
+      );
     }
 
     if (!workspace) {
@@ -101,14 +107,19 @@ export async function POST(request: NextRequest) {
 
     const { data: conversation, error: conversationError } = await db
       .from("conversations")
-      .select("id, workspace_id, customer_id, channel, status, ai_enabled, human_takeover")
+      .select(
+        "id, workspace_id, customer_id, channel, status, ai_enabled, human_takeover"
+      )
       .eq("id", conversationId)
       .eq("workspace_id", workspace.id)
       .maybeSingle();
 
     if (conversationError) {
       console.error("Conversation lookup failed:", conversationError.message);
-      return NextResponse.json({ error: "Unable to load conversation." }, { status: 500 });
+      return NextResponse.json(
+        { error: "Unable to load conversation." },
+        { status: 500 }
+      );
     }
 
     if (!conversation) {
@@ -127,18 +138,18 @@ export async function POST(request: NextRequest) {
 
     const { data: settings, error: settingsError } = await db
       .from("ai_settings")
-      .select("business_name, business_description, brand_voice, system_instructions, ai_mode")
+      .select(
+        "business_name, business_description, brand_voice, system_instructions, ai_mode"
+      )
       .eq("workspace_id", workspace.id)
       .maybeSingle();
 
     if (settingsError) {
       console.error("AI settings lookup failed:", settingsError.message);
-      return NextResponse.json({ error: "Unable to load AI settings." }, { status: 500 });
-    }
-
-    if (settings?.ai_mode === "suggestions_only") {
-      // Still generate a suggestion, but don't automatically treat it as a send-ready response.
-      // The client/dashboard should display this as a draft for agent approval.
+      return NextResponse.json(
+        { error: "Unable to load AI settings." },
+        { status: 500 }
+      );
     }
 
     const { data: knowledgeRows, error: knowledgeError } = await db
@@ -150,7 +161,10 @@ export async function POST(request: NextRequest) {
 
     if (knowledgeError) {
       console.error("Business knowledge lookup failed:", knowledgeError.message);
-      return NextResponse.json({ error: "Unable to load business knowledge." }, { status: 500 });
+      return NextResponse.json(
+        { error: "Unable to load business knowledge." },
+        { status: 500 }
+      );
     }
 
     const { data: historyRows, error: historyError } = await db
@@ -163,7 +177,10 @@ export async function POST(request: NextRequest) {
 
     if (historyError) {
       console.error("Conversation history lookup failed:", historyError.message);
-      return NextResponse.json({ error: "Unable to load conversation history." }, { status: 500 });
+      return NextResponse.json(
+        { error: "Unable to load conversation history." },
+        { status: 500 }
+      );
     }
 
     const { error: customerMessageError } = await db.from("messages").insert({
@@ -177,7 +194,10 @@ export async function POST(request: NextRequest) {
 
     if (customerMessageError) {
       console.error("Customer message save failed:", customerMessageError.message);
-      return NextResponse.json({ error: "Unable to save customer message." }, { status: 500 });
+      return NextResponse.json(
+        { error: "Unable to save customer message." },
+        { status: 500 }
+      );
     }
 
     const conversationHistory = (historyRows || [])
@@ -197,7 +217,7 @@ export async function POST(request: NextRequest) {
       customerMessage,
     });
 
-    const deliveryStatus = settings?.ai_mode === "suggestions_only" ? "queued" : "queued";
+    const deliveryStatus = "queued";
 
     const { data: savedReply, error: replySaveError } = await db
       .from("messages")
@@ -248,8 +268,21 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("AI reply route error:", error);
+    const message =
+      error instanceof Error ? error.message : "Unknown server error";
+
+    if (
+      message.includes("FREELLMAPI_API_KEY") ||
+      message.includes("FREELLMAPI_BASE_URL")
+    ) {
+      return NextResponse.json(
+        { error: "AI provider environment variables are not configured." },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json(
-      { error: "AI reply failed. Check server logs and your FreeLLMAPI connection." },
+      { error: "AI reply failed. Check server logs and your AI provider configuration." },
       { status: 500 }
     );
   }

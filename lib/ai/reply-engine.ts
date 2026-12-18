@@ -1,10 +1,5 @@
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.FREELLMAPI_API_KEY,
-  baseURL: process.env.FREELLMAPI_BASE_URL,
-});
-
 export interface CustomerMessage {
   role: "user" | "assistant";
   content: string;
@@ -26,9 +21,27 @@ export interface AIReplyResult {
   escalationReason?: string;
 }
 
+function createAIClient() {
+  const apiKey = process.env.FREELLMAPI_API_KEY;
+  const baseURL = process.env.FREELLMAPI_BASE_URL;
+
+  if (!apiKey) {
+    throw new Error("Missing FREELLMAPI_API_KEY environment variable.");
+  }
+
+  if (!baseURL) {
+    throw new Error("Missing FREELLMAPI_BASE_URL environment variable.");
+  }
+
+  // Create the SDK client only when a request runs, not during Next.js build.
+  return new OpenAI({ apiKey, baseURL });
+}
+
 export async function generateCustomerReply(
   input: AIReplyRequest
 ): Promise<AIReplyResult> {
+  const openai = createAIClient();
+
   const knowledge = input.businessKnowledge?.length
     ? input.businessKnowledge.join("\n\n")
     : "No business knowledge has been provided.";
@@ -78,9 +91,7 @@ Return ONLY valid JSON in this format:
   const response = await openai.chat.completions.create({
     model: process.env.FREELLMAPI_MODEL || "auto",
     temperature: 0.7,
-    response_format: {
-      type: "json_object",
-    },
+    response_format: { type: "json_object" },
     messages: [
       { role: "system", content: systemPrompt },
       ...input.conversationHistory,
@@ -91,24 +102,34 @@ Return ONLY valid JSON in this format:
   const content = response.choices[0]?.message?.content;
 
   if (!content) {
-    throw new Error("FreeLLMAPI returned an empty response.");
+    throw new Error("AI provider returned an empty response.");
   }
 
-  let result: AIReplyResult;
-
+  let parsed: unknown;
   try {
-    result = JSON.parse(content);
+    parsed = JSON.parse(content);
   } catch {
-    throw new Error("AI returned invalid JSON.");
+    throw new Error("AI provider returned invalid JSON.");
   }
 
-  if (typeof result.reply !== "string") {
-    throw new Error("AI returned an invalid reply.");
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !("reply" in parsed) ||
+    typeof parsed.reply !== "string"
+  ) {
+    throw new Error("AI provider returned an invalid reply format.");
   }
+
+  const result = parsed as {
+    reply: string;
+    shouldEscalate?: unknown;
+    escalationReason?: unknown;
+  };
 
   return {
-    reply: result.reply,
-    shouldEscalate: Boolean(result.shouldEscalate),
+    reply: result.reply.trim(),
+    shouldEscalate: result.shouldEscalate === true,
     escalationReason:
       typeof result.escalationReason === "string"
         ? result.escalationReason
