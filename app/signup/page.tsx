@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowRight, MessageSquare } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -14,10 +15,20 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  function handleSignup(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSignup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setNotice("");
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanName || !cleanEmail || !password) {
+      setError("Please complete all fields.");
+      return;
+    }
 
     if (password.length < 8) {
       setError("Your password must contain at least 8 characters.");
@@ -26,13 +37,33 @@ export default function SignupPage() {
 
     setLoading(true);
 
-    setTimeout(() => {
-      localStorage.setItem("sleepreply_demo_auth", "true");
-      localStorage.setItem("sleepreply_demo_user", email);
-      localStorage.setItem("sleepreply_demo_name", name);
+    try {
+      const supabase = createClient();
+      const { data, error: signupError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: { full_name: cleanName, name: cleanName },
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        },
+      });
 
-      router.push("/dashboard");
-    }, 700);
+      if (signupError) throw signupError;
+
+      if (data.session) {
+        router.replace("/dashboard");
+        router.refresh();
+        return;
+      }
+
+      setNotice(
+        "Account created. Check your email and confirm your address, then sign in to continue."
+      );
+      setLoading(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to create your account. Please try again.");
+      setLoading(false);
+    }
   }
 
   return (
@@ -56,15 +87,8 @@ export default function SignupPage() {
           </Link>
 
           <div className="sr-auth-left-content">
-            <div className="sr-auth-badge">
-              ✦ YOUR BUSINESS. YOUR AI ASSISTANT.
-            </div>
-
-            <h1>
-              Start smarter.
-              <span> Grow faster.</span>
-            </h1>
-
+            <div className="sr-auth-badge">✦ YOUR BUSINESS. YOUR AI ASSISTANT.</div>
+            <h1>Start smarter.<span> Grow faster.</span></h1>
             <p>
               Create your SleepReply AI workspace and start exploring a smarter
               way to manage customer conversations.
@@ -78,7 +102,6 @@ export default function SignupPage() {
                   <span>Prepare helpful customer responses in seconds.</span>
                 </section>
               </div>
-
               <div>
                 <div className="sr-auth-feature-icon">◉</div>
                 <section>
@@ -86,7 +109,6 @@ export default function SignupPage() {
                   <span>Organize your customer conversations.</span>
                 </section>
               </div>
-
               <div>
                 <div className="sr-auth-feature-icon">⌁</div>
                 <section>
@@ -131,6 +153,7 @@ export default function SignupPage() {
                     placeholder="Your full name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    autoComplete="name"
                     required
                   />
                 </div>
@@ -144,6 +167,7 @@ export default function SignupPage() {
                     placeholder="you@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
                     required
                   />
                 </div>
@@ -157,21 +181,22 @@ export default function SignupPage() {
                     placeholder="Create a password (8+ characters)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
                     minLength={8}
                     required
                   />
-
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label="Toggle password visibility"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
               </label>
 
-              {error && <div className="sr-auth-error">{error}</div>}
+              {error && <div className="sr-auth-error" role="alert">{error}</div>}
+              {notice && <div className="sr-auth-notice" role="status">{notice}</div>}
 
               <button className="sr-auth-submit" type="submit" disabled={loading}>
                 {loading ? "Creating your account..." : "Create free account"}
@@ -181,9 +206,7 @@ export default function SignupPage() {
 
             <div className="sr-auth-signup">
               Already have an account?
-              <Link href="/login">
-                Log in <ArrowRight size={14} />
-              </Link>
+              <Link href="/login">Log in <ArrowRight size={14} /></Link>
             </div>
 
             <div className="sr-auth-terms">

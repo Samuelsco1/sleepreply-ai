@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createBrowserClient } from "@supabase/ssr";
 
 type IconName =
   | "eye"
@@ -105,6 +106,19 @@ function Icon({
   }
 }
 
+function getSupabaseBrowserClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !anonKey) {
+    throw new Error(
+      "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your environment."
+    );
+  }
+
+  return createBrowserClient(url, anonKey);
+}
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -115,44 +129,53 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  function handleLogin(event: React.FormEvent<HTMLFormElement>) {
+  async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    if (!email.trim() || !password.trim()) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
       setError("Please enter your email and password.");
       return;
     }
 
     setLoading(true);
 
-    // Demo-only authentication. Replace with real authentication before production.
-    window.setTimeout(() => {
-      if (rememberMe) {
-        localStorage.setItem("sleepreply_demo_auth", "true");
-        sessionStorage.removeItem("sleepreply_demo_auth");
-      } else {
-        sessionStorage.setItem("sleepreply_demo_auth", "true");
-        localStorage.removeItem("sleepreply_demo_auth");
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
+
+      if (signInError) {
+        setError(
+          signInError.message === "Invalid login credentials"
+            ? "Email or password is incorrect. If you are new, create an account first."
+            : signInError.message
+        );
+        return;
       }
 
-      localStorage.setItem("sleepreply_demo_user", email.trim());
-      router.push("/dashboard");
-    }, 700);
+      // Supabase SSR browser client stores the session in cookies so server
+      // routes using the matching Supabase SSR client can read the user session.
+      router.replace("/dashboard");
+      router.refresh();
+    } catch (loginError) {
+      setError(
+        loginError instanceof Error
+          ? loginError.message
+          : "Unable to sign in. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleDemoLogin() {
-    setEmail("demo@sleepreply.ai");
-    setPassword("SleepReplyDemo123");
-    setError("");
-    setLoading(true);
-
-    window.setTimeout(() => {
-      localStorage.setItem("sleepreply_demo_auth", "true");
-      sessionStorage.removeItem("sleepreply_demo_auth");
-      localStorage.setItem("sleepreply_demo_user", "demo@sleepreply.ai");
-      router.push("/dashboard");
-    }, 700);
+    setError(
+      "Demo sign-in requires a real Supabase demo account. Use your registered account or create one first."
+    );
   }
 
   return (
