@@ -1,189 +1,186 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type ConversationRow = {
-  id: string;
-  workspace_id: string;
-  customer_id: string | null;
-  channel: string | null;
-  status: string | null;
-  ai_enabled: boolean | null;
-  human_takeover: boolean | null;
-  created_at?: string | null;
-  updated_at?: string | null;
-};
+type DiagnosticStage =
+  | "environment"
+  | "auth"
+  | "workspace"
+  | "conversations"
+  | "complete";
 
-type CustomerRow = {
-  id: string;
-  name?: string | null;
-  full_name?: string | null;
-  email?: string | null;
-  phone?: string | null;
-};
+function safeError(error: unknown) {
+  if (!error || typeof error !== "object") {
+    return { message: String(error ?? "Unknown error") };
+  }
 
-type MessageRow = {
-  id: string;
-  conversation_id: string;
-  sender_type: string;
-  content?: string | null;
-  message_text?: string | null;
-  body?: string | null;
-  created_at?: string | null;
-  delivery_status?: string | null;
-};
+  const value = error as {
+    message?: string;
+    code?: string;
+    details?: string;
+    hint?: string;
+  };
 
-export async function GET() {
+  // This detail is written to Vercel server logs only. Never send SQL/schema
+  // details or credentials to the browser.
+  return {
+    message: value.message ?? "Unknown Supabase error",
+    code: value.code,
+    details: value.details,
+    hint: value.hint,
+  };
+}
+
+export async function GET(_request: NextRequest) {
+  let stage: DiagnosticStage = "environment";
+
   try {
-    const supabase = await createSupabaseServerClient();
+    const hasUrl = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+    const hasAnonKey = Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+    console.info("[SleepReply Inbox diagnostic] Environment check", {
+      hasSupabaseUrl: hasUrl,
+      hasSupabaseAnonKey: hasAnonKey,
+    });
 
-    if (authError || !user) {
+    if (!hasUrl || !hasAnonKey) {
       return NextResponse.json(
-        { success: false, error: "You must be signed in to view your inbox." },
+        {
+          success: false,
+          stage,
+          error: "Supabase environment variables are missing.",
+          checks: { hasSupabaseUrl: hasUrl, hasSupabaseAnonKey: hasAnonKey },
+        },
+        { status: 500 }
+      );
+    }
+
+    stage = "auth";
+    const supabase = await createSupabaseServerClient();
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+
+    if (authError) {
+      console.error("[SleepReply Inbox diagnostic] Auth check failed", safeError(authError));
+      return NextResponse.json(
+        {
+          success: false,
+          stage,
+          error: "Supabase authentication check failed. Check the server log for details.",
+          code: authError.code ?? null,
+        },
         { status: 401 }
       );
     }
 
+    if (!authData.user) {
+      console.warn("[SleepReply Inbox diagnostic] Request has no authenticated user.");
+      return NextResponse.json(
+        {
+          success: false,
+          stage,
+          error: "No Supabase user session was found. Sign in with Supabase Auth first.",
+        },
+        { status: 401 }
+      );
+    }
+
+    console.info("[SleepReply Inbox diagnostic] Authenticated user", {
+      userId: authData.user.id,
+      emailConfirmed: Boolean(authData.user.email_confirmed_at),
+    });
+
+    stage = "workspace";
     const { data: workspace, error: workspaceError } = await supabase
       .from("workspaces")
-      .select("id")
-      .eq("owner_id", user.id)
+      .select("id, owner_id")
+      .eq("owner_id", authData.user.id)
       .maybeSingle();
 
     if (workspaceError) {
-      console.error("Inbox workspace lookup failed:", workspaceError.message);
+      console.error("[SleepReply Inbox diagnostic] Workspace query failed", safeError(workspaceError));
       return NextResponse.json(
-        { success: false, error: "Unable to load your workspace." },
+        {
+          success: false,
+          stage,
+          error: "Workspace lookup failed. Check the server log for the Supabase error.",
+          code: workspaceError.code ?? null,
+        },
         { status: 500 }
       );
     }
 
     if (!workspace) {
-      return NextResponse.json({ success: true, conversations: [] });
-    }
-
-    const { data: conversationRows, error: conversationsError } = await supabase
-      .from("conversations")
-      .select(
-        "id, workspace_id, customer_id, channel, status, ai_enabled, human_takeover, created_at, updated_at"
-      )
-      .eq("workspace_id", workspace.id)
-      .order("updated_at", { ascending: false });
-
-    if (conversationsError) {
-      console.error("Inbox conversation query failed:", conversationsError.message);
+      console.warn("[SleepReply Inbox diagnostic] Authenticated user has no workspace.", {
+        userId: authData.user.id,
+      });
       return NextResponse.json(
-        { success: false, error: "Unable to load conversations." },
-        { status: 500 }
+        {
+          success: false,
+          stage,
+          error: "No workspace was found for this account. Check the workspace creation trigger/table.",
+        },
+        { status: 404 }
       );
     }
 
-    const conversations = (conversationRows ?? []) as ConversationRow[];
-    if (conversations.length === 0) {
-      return NextResponse.json({ success: true, conversations: [] });
-    }
-
-    const customerIds = [
-      ...new Set(
-        conversations
-          .map((conversation) => conversation.customer_id)
-          .filter((id): id is string => Boolean(id))
-      ),
-    ];
-
-    const conversationIds = conversations.map((conversation) => conversation.id);
-
-    const [customersResult, messagesResult] = await Promise.all([
-      customerIds.length
-        ? supabase
-            .from("customers")
-            .select("id, name, full_name, email, phone")
-            .eq("workspace_id", workspace.id)
-            .in("id", customerIds)
-        : Promise.resolve({ data: [], error: null }),
-      supabase
-        .from("messages")
-        .select(
-          "id, conversation_id, sender_type, content, message_text, body, created_at, delivery_status"
-        )
-        .eq("workspace_id", workspace.id)
-        .in("conversation_id", conversationIds)
-        .order("created_at", { ascending: false })
-        .limit(500),
-    ]);
-
-    if (customersResult.error) {
-      console.error("Inbox customer query failed:", customersResult.error.message);
-    }
-
-    if (messagesResult.error) {
-      console.error("Inbox message query failed:", messagesResult.error.message);
-      return NextResponse.json(
-        { success: false, error: "Unable to load message history." },
-        { status: 500 }
-      );
-    }
-
-    const customers = (customersResult.data ?? []) as CustomerRow[];
-    const messages = (messagesResult.data ?? []) as MessageRow[];
-
-    const customerById = new Map(customers.map((customer) => [customer.id, customer]));
-    const latestMessageByConversation = new Map<string, MessageRow>();
-
-    for (const message of messages) {
-      if (!latestMessageByConversation.has(message.conversation_id)) {
-        latestMessageByConversation.set(message.conversation_id, message);
-      }
-    }
-
-    const result = conversations.map((conversation) => {
-      const customer = conversation.customer_id
-        ? customerById.get(conversation.customer_id)
-        : undefined;
-      const latestMessage = latestMessageByConversation.get(conversation.id);
-
-      return {
-        ...conversation,
-        customer: customer
-          ? {
-              id: customer.id,
-              name: customer.name || customer.full_name || customer.email || "Customer",
-              email: customer.email ?? null,
-              phone: customer.phone ?? null,
-            }
-          : {
-              id: conversation.customer_id,
-              name: "Customer",
-              email: null,
-              phone: null,
-            },
-        latestMessage: latestMessage
-          ? {
-              id: latestMessage.id,
-              senderType: latestMessage.sender_type,
-              text:
-                latestMessage.content ??
-                latestMessage.message_text ??
-                latestMessage.body ??
-                "",
-              createdAt: latestMessage.created_at ?? null,
-              deliveryStatus: latestMessage.delivery_status ?? null,
-            }
-          : null,
-      };
+    console.info("[SleepReply Inbox diagnostic] Workspace found", {
+      workspaceId: workspace.id,
     });
 
-    return NextResponse.json({ success: true, conversations: result });
+    stage = "conversations";
+    // select("*") is intentionally used for this temporary diagnostic check:
+    // it avoids guessing conversation columns and only checks table access.
+    const { data: conversations, error: conversationsError } = await supabase
+      .from("conversations")
+      .select("*")
+      .eq("workspace_id", workspace.id)
+      .limit(5);
+
+    if (conversationsError) {
+      console.error("[SleepReply Inbox diagnostic] Conversations query failed", safeError(conversationsError));
+      return NextResponse.json(
+        {
+          success: false,
+          stage,
+          error: "Conversation table/query failed. Check the server log for the Supabase error.",
+          code: conversationsError.code ?? null,
+        },
+        { status: 500 }
+      );
+    }
+
+    console.info("[SleepReply Inbox diagnostic] Conversation query succeeded", {
+      workspaceId: workspace.id,
+      rowCount: conversations?.length ?? 0,
+    });
+
+    stage = "complete";
+    return NextResponse.json({
+      success: true,
+      stage,
+      message: "Authentication, workspace lookup, and conversation-table access all passed.",
+      checks: {
+        authenticated: true,
+        workspaceFound: true,
+        conversationQueryPassed: true,
+        conversationRowsSampled: conversations?.length ?? 0,
+      },
+      note: "This temporary diagnostic endpoint does not return inbox data. Replace it with the production inbox route after identifying the failing step.",
+    });
   } catch (error) {
-    console.error("Inbox conversations route error:", error);
+    console.error("[SleepReply Inbox diagnostic] Unexpected failure", {
+      stage,
+      error: safeError(error),
+    });
+
     return NextResponse.json(
-      { success: false, error: "Unexpected error loading inbox conversations." },
+      {
+        success: false,
+        stage,
+        error: "Unexpected inbox diagnostic failure. Check Vercel Runtime Logs for the detailed error.",
+      },
       { status: 500 }
     );
   }
