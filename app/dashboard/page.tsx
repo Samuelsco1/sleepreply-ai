@@ -4,7 +4,9 @@ import Link from "next/link";
 import type React from "react";
 import type { SVGProps } from "react";
 
-function InlineIcon({ name, ...props }: SVGProps<SVGSVGElement> & { name: string }) {
+type IconProps = SVGProps<SVGSVGElement> & { size?: number | string };
+
+function InlineIcon({ name, size, width, height, ...props }: IconProps & { name: string }) {
   const paths: Record<string, React.ReactNode> = {
     ArrowUpRight: <><path d="M7 17 17 7"/><path d="M8 7h9v9"/></>,
     ArrowDownRight: <><path d="M7 7 17 17"/><path d="M17 8v9H8"/></>,
@@ -30,32 +32,32 @@ function InlineIcon({ name, ...props }: SVGProps<SVGSVGElement> & { name: string
     Pause: <><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></>,
     Settings2: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8-.1 1.7 1.7 0 0 0-1 1.5V21h-3.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.1l-.2.1L7 16.6l.1-.1A1.7 1.7 0 0 0 7.4 15a1.7 1.7 0 0 0-1.3-1H6v-3h.1a1.7 1.7 0 0 0 1.3-1 1.7 1.7 0 0 0-.3-1.9L7 8l1.7-2.9.2.1a1.7 1.7 0 0 0 1.8.1 1.7 1.7 0 0 0 1-1.5V3h3.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.1l.2-.1L19 7.4l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.3 1h.1v3h-.1a1.7 1.7 0 0 0-1.3.6z"/></>,
   };
-  return <svg {...props} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths.Sparkles}</svg>;
+  return <svg {...props} width={width ?? size ?? 24} height={height ?? size ?? 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths.Sparkles}</svg>;
 }
 
-const ArrowUpRight = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="ArrowUpRight" {...props} />;
-const ArrowDownRight = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="ArrowDownRight" {...props} />;
-const MessageSquare = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="MessageSquare" {...props} />;
-const Bot = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Bot" {...props} />;
-const Users = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Users" {...props} />;
-const Zap = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Zap" {...props} />;
-const Clock = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Clock" {...props} />;
-const CheckCircle2 = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="CheckCircle2" {...props} />;
-const AlertCircle = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="AlertCircle" {...props} />;
-const TrendingUp = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="TrendingUp" {...props} />;
-const Sparkles = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Sparkles" {...props} />;
-const ChevronRight = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="ChevronRight" {...props} />;
-const MoreHorizontal = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="MoreHorizontal" {...props} />;
-const Instagram = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Instagram" {...props} />;
-const Mail = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Mail" {...props} />;
-const MessageCircle = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="MessageCircle" {...props} />;
-const Facebook = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Facebook" {...props} />;
-const CalendarDays = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="CalendarDays" {...props} />;
-const Activity = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Activity" {...props} />;
-const CircleDot = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="CircleDot" {...props} />;
-const Play = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Play" {...props} />;
-const Pause = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Pause" {...props} />;
-const Settings2 = (props: SVGProps<SVGSVGElement>) => <InlineIcon name="Settings2" {...props} />;
+const ArrowUpRight = (props: IconProps) => <InlineIcon name="ArrowUpRight" {...props} />;
+const ArrowDownRight = (props: IconProps) => <InlineIcon name="ArrowDownRight" {...props} />;
+const MessageSquare = (props: IconProps) => <InlineIcon name="MessageSquare" {...props} />;
+const Bot = (props: IconProps) => <InlineIcon name="Bot" {...props} />;
+const Users = (props: IconProps) => <InlineIcon name="Users" {...props} />;
+const Zap = (props: IconProps) => <InlineIcon name="Zap" {...props} />;
+const Clock = (props: IconProps) => <InlineIcon name="Clock" {...props} />;
+const CheckCircle2 = (props: IconProps) => <InlineIcon name="CheckCircle2" {...props} />;
+const AlertCircle = (props: IconProps) => <InlineIcon name="AlertCircle" {...props} />;
+const TrendingUp = (props: IconProps) => <InlineIcon name="TrendingUp" {...props} />;
+const Sparkles = (props: IconProps) => <InlineIcon name="Sparkles" {...props} />;
+const ChevronRight = (props: IconProps) => <InlineIcon name="ChevronRight" {...props} />;
+const MoreHorizontal = (props: IconProps) => <InlineIcon name="MoreHorizontal" {...props} />;
+const Instagram = (props: IconProps) => <InlineIcon name="Instagram" {...props} />;
+const Mail = (props: IconProps) => <InlineIcon name="Mail" {...props} />;
+const MessageCircle = (props: IconProps) => <InlineIcon name="MessageCircle" {...props} />;
+const Facebook = (props: IconProps) => <InlineIcon name="Facebook" {...props} />;
+const CalendarDays = (props: IconProps) => <InlineIcon name="CalendarDays" {...props} />;
+const Activity = (props: IconProps) => <InlineIcon name="Activity" {...props} />;
+const CircleDot = (props: IconProps) => <InlineIcon name="CircleDot" {...props} />;
+const Play = (props: IconProps) => <InlineIcon name="Play" {...props} />;
+const Pause = (props: IconProps) => <InlineIcon name="Pause" {...props} />;
+const Settings2 = (props: IconProps) => <InlineIcon name="Settings2" {...props} />;
 
 
 const stats = [
@@ -209,7 +211,7 @@ export default function DashboardPage() {
           </h1>
 
           <p>
-            Here's what's happening with your AI assistant today.
+            Here&apos;s what&apos;s happening with your AI assistant today.
           </p>
         </div>
 
@@ -402,7 +404,7 @@ export default function DashboardPage() {
           <div className="sr-card-heading">
             <div>
               <h3>AI performance</h3>
-              <p>Your assistant's performance</p>
+              <p>Your assistant&apos;s performance</p>
             </div>
 
             <div className="sr-ai-performance-icon">

@@ -232,7 +232,7 @@ function HeroInbox() {
     }, 5000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [messages.length]);
 
   useEffect(() => {
     const timer = setTimeout(() => setShowAi(true), 1600);
@@ -305,7 +305,7 @@ function HeroInbox() {
 
             <div className="hero-conversation-messages">
               <div className="hero-chat-bubble customer">
-                Hi! I'm interested in your premium package. Can you tell me more?
+                Hi! I&apos;m interested in your premium package. Can you tell me more?
               </div>
 
               <div className="hero-chat-bubble customer animate-message">
@@ -681,7 +681,7 @@ export default function LandingPage() {
                 <span>Better conversations.</span>
               </h2>
               <p>
-                You don't need a complicated setup to give your customers a better
+                You don&apos;t need a complicated setup to give your customers a better
                 experience.
               </p>
               <Link href="/signup" className="primary-button">
@@ -748,7 +748,7 @@ export default function LandingPage() {
             </h2>
             <p>
               Set your availability and let SleepReply AI help customers while
-              you're away. Keep conversations moving without being glued to your inbox.
+              you&apos;re away. Keep conversations moving without being glued to your inbox.
             </p>
 
             <ul className="sleep-benefits">
@@ -771,7 +771,7 @@ export default function LandingPage() {
             <h2>
               Start smarter.
               <br />
-              <span>Scale when you're ready.</span>
+              <span>Scale when you&apos;re ready.</span>
             </h2>
             <p>Choose the plan that fits your business and your ambitions.</p>
           </div>
@@ -833,7 +833,7 @@ export default function LandingPage() {
           <div className="faq-heading reveal-on-scroll">
             <span className="section-eyebrow">GOT QUESTIONS?</span>
             <h2>
-              We've got
+              We&apos;ve got
               <br />
               <span>answers.</span>
             </h2>
