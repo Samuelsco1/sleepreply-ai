@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import { useInboxConversations } from "@/hooks/use-inbox-conversations";
 type IconProps = { size?: number; className?: string; style?: React.CSSProperties };
 function InlineIcon({ name, size = 18, className, style }: IconProps & { name: string }) {
   const paths: Record<string, string> = {
@@ -428,8 +429,152 @@ const channelDetails: Record<
 ------------------------------------------------------- */
 
 export default function InboxPage() {
-  const [conversations, setConversations] = useState(initialConversations);
-  const [selectedId, setSelectedId] = useState("1");
+  const { conversations: liveInbox, loading: inboxLoading, error: inboxError, refresh: refreshInbox } = useInboxConversations();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+
+  // Convert real Supabase inbox summaries into the existing UI's conversation model.
+  // The API currently returns the latest message preview, not the full message history.
+  useEffect(() => {
+    const mapped: Conversation[] = liveInbox.map((item, index) => {
+      const rawStatus = (item.status || "open").toLowerCase();
+      const status: Conversation["status"] = rawStatus === "resolved" || rawStatus === "closed"
+        ? "resolved"
+        : rawStatus === "pending" || rawStatus === "needs_human"
+          ? "pending"
+          : "open";
+      const rawChannel = (item.channel || "website").toLowerCase();
+      // Keep mapped values aligned with the Channel union and channelDetails.
+      // Messenger/Telegram are not currently represented in this Inbox UI,
+      // so they safely fall back to the Website channel display.
+      const channel: Channel =
+        rawChannel === "whatsapp"
+          ? "whatsapp"
+          : rawChannel === "instagram"
+            ? "instagram"
+            : rawChannel === "email"
+              ? "email"
+              : "website";
+      const latest = item.latestMessage;
+      const sender: Message["sender"] = latest?.senderType === "customer" ? "customer"
+        : latest?.senderType === "ai" ? "ai" : "agent";
+      const messageDate = latest?.createdAt ? new Date(latest.createdAt) : new Date(item.updated_at || item.created_at || Date.now());
+      const time = Number.isNaN(messageDate.getTime()) ? "" : messageDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const name = item.customer?.name?.trim() || item.customer?.email || item.customer?.phone || "Inbox customer";
+      return {
+        id: item.id,
+        name,
+        email: item.customer?.email || "",
+        avatar: name.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "CU",
+        color: ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899"][index % 5],
+        channel,
+        subject: "Customer conversation",
+        lastMessage: latest?.text || "No messages yet",
+        time,
+        unread: 0,
+        status,
+        messages: latest ? [{ id: latest.id, text: latest.text, sender, time, status: latest.deliveryStatus === "read" ? "read" : latest.deliveryStatus === "delivered" ? "delivered" : "sent" }] : [],
+        tags: [],
+        location: "",
+        customerSince: item.created_at ? new Date(item.created_at).toLocaleDateString() : "",
+        orders: 0,
+        spent: "—",
+        sentiment: "neutral",
+      };
+    });
+    setConversations(mapped);
+    if (mapped.length && !mapped.some((conversation) => conversation.id === selectedId)) {
+      setSelectedId(mapped[0].id);
+    }
+    if (!mapped.length) setSelectedId("");
+  }, [liveInbox]);
+  // Load the full persisted message history whenever the selected conversation changes.
+  // The conversation list API only supplies the latest-message preview.
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  useEffect(() => {
+    if (!selectedId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedId)) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadConversationMessages() {
+      setHistoryLoading(true);
+      try {
+        const response = await fetch(
+          `/api/inbox/conversations/${encodeURIComponent(selectedId)}/messages`,
+          { method: "GET", credentials: "same-origin", cache: "no-store" }
+        );
+        const result = (await response.json().catch(() => null)) as
+          | { success?: boolean; messages?: Record<string, unknown>[]; error?: string }
+          | null;
+
+        if (!response.ok || !result?.success || !Array.isArray(result.messages)) {
+          throw new Error(result?.error || `Unable to load message history (${response.status}).`);
+        }
+
+        const loadedMessages: Message[] = result.messages.map((row, index) => {
+          const rawSender = String(row.sender_type ?? row.sender ?? row.role ?? "").toLowerCase();
+          const sender: Message["sender"] =
+            rawSender === "customer" || rawSender === "user" || rawSender === "contact"
+              ? "customer"
+              : rawSender === "ai" || rawSender === "assistant"
+                ? "ai"
+                : "agent";
+          const rawText = row.content ?? row.message_text ?? row.body ?? row.text ?? "";
+          const createdAt = row.created_at ? new Date(String(row.created_at)) : null;
+          const time = createdAt && !Number.isNaN(createdAt.getTime())
+            ? createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            : "";
+          const delivery = String(row.delivery_status ?? "").toLowerCase();
+          const status: Message["status"] = delivery === "read"
+            ? "read"
+            : delivery === "delivered"
+              ? "delivered"
+              : "sent";
+
+          return {
+            id: String(row.id ?? `${selectedId}-${index}`),
+            text: String(rawText),
+            sender,
+            time,
+            status,
+          };
+        });
+
+        if (!cancelled) {
+          setConversations((previous) =>
+            previous.map((conversation) =>
+              conversation.id === selectedId
+                ? {
+                    ...conversation,
+                    messages: loadedMessages,
+                    lastMessage: loadedMessages.at(-1)?.text || conversation.lastMessage,
+                  }
+                : conversation
+            )
+          );
+        }
+      } catch (error) {
+        if (!cancelled) {
+          notify(
+            error instanceof Error
+              ? error.message
+              : "Unable to load conversation messages."
+          );
+        }
+      } finally {
+        if (!cancelled) setHistoryLoading(false);
+      }
+    }
+
+    void loadConversationMessages();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId]);
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [draft, setDraft] = useState("");
@@ -483,36 +628,64 @@ export default function InboxPage() {
     );
   }
 
-  function sendMessage() {
-    if (!draft.trim() || !selectedConversation) return;
+  async function sendMessage() {
+    const messageText = draft.trim();
+    if (!messageText || !selectedConversation) return;
 
-    const newMessage: Message = {
-      id: Date.now().toString(),
-      text: draft.trim(),
-      sender: "agent",
-      time: new Date().toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      status: "sent",
-    };
+    // Demo conversations use non-UUID IDs and are not database records.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedId)) {
+      notify("Select a real Supabase conversation before saving a reply.");
+      return;
+    }
 
-    setConversations((previous) =>
-      previous.map((conversation) =>
-        conversation.id === selectedId
-          ? {
-              ...conversation,
-              messages: [...conversation.messages, newMessage],
-              lastMessage: newMessage.text,
-              time: "now",
-            }
-          : conversation
-      )
-    );
+    try {
+      const response = await fetch(
+        `/api/inbox/conversations/${encodeURIComponent(selectedId)}/messages`,
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: messageText }),
+        }
+      );
 
-    setDraft("");
-    setShowAiSuggestions(false);
-    notify("Message sent successfully");
+      const result = (await response.json().catch(() => null)) as
+        | { success?: boolean; message?: Record<string, unknown>; error?: string; warning?: string }
+        | null;
+
+      if (!response.ok || !result?.success || !result.message) {
+        throw new Error(result?.error || "Message could not be saved.");
+      }
+
+      const saved = result.message;
+      const createdAt = saved.created_at ? new Date(String(saved.created_at)) : new Date();
+      const newMessage: Message = {
+        id: String(saved.id ?? Date.now()),
+        text: String(saved.content ?? saved.message_text ?? saved.body ?? messageText),
+        sender: "agent",
+        time: createdAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        status: "sent",
+      };
+
+      setConversations((previous) =>
+        previous.map((conversation) =>
+          conversation.id === selectedId
+            ? {
+                ...conversation,
+                messages: [...conversation.messages, newMessage],
+                lastMessage: newMessage.text,
+                time: "now",
+              }
+            : conversation
+        )
+      );
+
+      setDraft("");
+      setShowAiSuggestions(false);
+      notify(result.warning || "Reply saved to Supabase. External channel delivery is not connected yet.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Message could not be saved.");
+    }
   }
 
   function resolveConversation() {
@@ -539,53 +712,77 @@ export default function InboxPage() {
     notify("Conversation reopened");
   }
 
-  function generateAiReply() {
+  async function generateAiReply() {
     if (!selectedConversation) return;
+
+    // This inbox currently uses sample conversations (IDs "1" through "6").
+    // The AI API only accepts conversation records saved in Supabase.
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedConversation.id)) {
+      notify("This is a demo conversation. Connect the inbox to Supabase conversations to use live AI.");
+      return;
+    }
+
+    const latestCustomerMessage = [...selectedConversation.messages]
+      .reverse()
+      .find((message) => message.sender === "customer")?.text.trim();
+
+    if (!latestCustomerMessage) {
+      notify("No customer message found to generate a reply.");
+      return;
+    }
 
     setAiLoading(true);
 
-    window.setTimeout(() => {
-      const lastMessage =
-        selectedConversation.messages[
-          selectedConversation.messages.length - 1
-        ]?.text.toLowerCase() || "";
+    try {
+      const response = await fetch("/api/ai/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          conversationId: selectedConversation.id,
+          customerMessage: latestCustomerMessage,
+        }),
+      });
 
-      let suggestion =
-        "Thanks for reaching out! 😊 I'd be happy to help you with that. Let me check the details and get back to you shortly.";
+      const result = (await response.json().catch(() => null)) as
+        | {
+            success?: boolean;
+            reply?: string;
+            error?: string;
+            note?: string;
+            shouldEscalate?: boolean;
+            escalationReason?: string | null;
+          }
+        | null;
 
-      if (lastMessage.includes("track") || lastMessage.includes("delivery")) {
-        suggestion =
-          "Thanks for checking in! 😊 Your order is currently being processed, and we'll make sure you receive it as soon as possible. Is there anything else I can help you with?";
-      } else if (
-        lastMessage.includes("refund") ||
-        lastMessage.includes("damaged")
-      ) {
-        suggestion =
-          "I'm really sorry about this experience. That's certainly not the standard we aim for. I'd be happy to help resolve this for you. Could you please confirm your order number so we can arrange the next steps?";
-      } else if (
-        lastMessage.includes("blue") ||
-        lastMessage.includes("available")
-      ) {
-        suggestion =
-          "Thanks for your interest! 😊 Let me check the availability of that product for you. We have some lovely options in our collection, and I'd be happy to help you find the perfect one.";
-      } else if (
-        lastMessage.includes("subscription") ||
-        lastMessage.includes("let's do it")
-      ) {
-        suggestion =
-          "Amazing! 🎉 We're excited to have you onboard. I can help you get started with your subscription right away. Would you like me to walk you through the signup process?";
-      } else if (
-        lastMessage.includes("recommend") ||
-        lastMessage.includes("gift")
-      ) {
-        suggestion =
-          "I'd love to help you choose the perfect gift! 🎁 Could you tell me a little about your sister's style or what she usually likes? That will help me recommend something she'll really love.";
+      if (!response.ok || !result?.success || !result.reply) {
+        throw new Error(
+          result?.error ||
+            `AI reply request failed (${response.status}). Please try again.`
+        );
       }
 
-      setDraft(suggestion);
-      setAiLoading(false);
+      setDraft(result.reply);
       setShowAiSuggestions(true);
-    }, 900);
+
+      if (result.shouldEscalate) {
+        notify(
+          result.escalationReason
+            ? `AI recommends human review: ${result.escalationReason}`
+            : "AI recommends handing this conversation to a human."
+        );
+      } else {
+        notify(result.note || "Real AI reply generated and saved.");
+      }
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Unable to generate an AI reply. Please try again."
+      );
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   function copyMessage(text: string) {
@@ -598,6 +795,18 @@ export default function InboxPage() {
   /* -------------------------------------------------------
      RENDER
   ------------------------------------------------------- */
+
+  if (inboxLoading && conversations.length === 0) {
+    return <div className="sr-inbox-loading" style={{ minHeight: "60vh", display: "grid", placeItems: "center", padding: 24, color: "#64748b" }}>Loading your Supabase inbox…</div>;
+  }
+
+  if (inboxError && conversations.length === 0) {
+    return <div className="sr-inbox-load-error" style={{ minHeight: "60vh", display: "grid", placeItems: "center", padding: 24, textAlign: "center", color: "#64748b" }}><div><p style={{ marginBottom: 12 }}>Could not load inbox: {inboxError}</p><button onClick={() => void refreshInbox()} style={{ padding: "10px 16px", borderRadius: 8, border: "1px solid #cbd5e1", cursor: "pointer" }}>Retry</button></div></div>;
+  }
+
+  if (!inboxLoading && !inboxError && conversations.length === 0) {
+    return <div className="sr-inbox-empty" style={{ minHeight: "60vh", display: "grid", placeItems: "center", padding: 24, textAlign: "center", color: "#64748b" }}><div><h2 style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>Your inbox is empty</h2><p>Connect a messaging channel or wait for your first customer conversation.</p><button onClick={() => void refreshInbox()} style={{ marginTop: 16, padding: "10px 16px", borderRadius: 8, border: "1px solid #cbd5e1", cursor: "pointer" }}>Refresh inbox</button></div></div>;
+  }
 
   return (
     <div className="sr-inbox">
@@ -973,6 +1182,11 @@ export default function InboxPage() {
 
               {/* Messages */}
               <div className="sr-chat-messages">
+                {historyLoading && (
+                  <div style={{ padding: "8px 14px", fontSize: 12, color: "#64748b", textAlign: "center" }}>
+                    Loading conversation history…
+                  </div>
+                )}
                 <div className="sr-chat-date-divider">
                   <span>Today</span>
                 </div>

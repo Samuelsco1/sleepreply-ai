@@ -33,7 +33,7 @@ async function getSupabaseAuthClient() {
             cookieStore.set(name, value, options);
           });
         } catch {
-          // Middleware may be needed to persist refreshed auth cookies.
+          // Cookie updates may not be available in Server Components.
         }
       },
     },
@@ -82,7 +82,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const db = createSupabaseServerClient();
+    // Await the async Supabase server client before using .from().
+    const db = await createSupabaseServerClient();
 
     const { data: workspace, error: workspaceError } = await db
       .from("workspaces")
@@ -183,6 +184,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // This route expects the latest customer message to be supplied here.
+    // If a channel webhook already saved it, avoid calling this route with
+    // the same message unless an idempotency check is added.
     const { error: customerMessageError } = await db.from("messages").insert({
       workspace_id: workspace.id,
       conversation_id: conversationId,
@@ -241,24 +245,37 @@ export async function POST(request: NextRequest) {
     }
 
     if (result.shouldEscalate) {
-      await db
+      const { error: escalationUpdateError } = await db
         .from("conversations")
-        .update({ status: "needs_human", ai_enabled: false, human_takeover: true })
+        .update({
+          status: "needs_human",
+          ai_enabled: false,
+          human_takeover: true,
+        })
         .eq("id", conversationId)
         .eq("workspace_id", workspace.id);
+
+      if (escalationUpdateError) {
+        console.error("Conversation escalation update failed:", escalationUpdateError.message);
+      }
     }
 
-    await db
+    const { error: lastMessageUpdateError } = await db
       .from("conversations")
       .update({ last_message_at: new Date().toISOString() })
       .eq("id", conversationId)
       .eq("workspace_id", workspace.id);
+
+    if (lastMessageUpdateError) {
+      console.error("Conversation timestamp update failed:", lastMessageUpdateError.message);
+    }
 
     return NextResponse.json({
       success: true,
       reply: savedReply.message_text,
       messageId: savedReply.id,
       deliveryStatus: savedReply.delivery_status,
+      externallyDelivered: false,
       shouldEscalate: result.shouldEscalate,
       escalationReason: result.escalationReason || null,
       note:
@@ -282,7 +299,10 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: "AI reply failed. Check server logs and your AI provider configuration." },
+      {
+        error:
+          "AI reply failed. Check server logs and your AI provider configuration.",
+      },
       { status: 500 }
     );
   }
