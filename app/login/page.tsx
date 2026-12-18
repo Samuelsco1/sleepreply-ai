@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
+import { createClient } from "@/lib/supabase/client";
 
 type IconName =
   | "eye"
@@ -106,18 +106,6 @@ function Icon({
   }
 }
 
-function getSupabaseBrowserClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !anonKey) {
-    throw new Error(
-      "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to your environment."
-    );
-  }
-
-  return createBrowserClient(url, anonKey);
-}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -142,7 +130,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const supabase = getSupabaseBrowserClient();
+      const supabase = createClient();
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: normalizedEmail,
         password,
