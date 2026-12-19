@@ -1,854 +1,895 @@
 "use client";
 
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type React from "react";
-import type { SVGProps } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  MessageSquare,
+  Users,
+  Bot,
+  Zap,
+  ArrowUpRight,
+  ArrowRight,
+  Inbox,
+  Brain,
+  Plug,
+  Settings,
+  Sparkles,
+  Loader2,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  Clock3,
+  Activity,
+  ShieldCheck,
+  Headphones,
+  Camera,
+  Send,
+  Mail,
+  Globe,
+  TrendingUp,
+  CircleHelp,
+  AlertCircle,
+  Contact,
+} from "lucide-react";
 
-type IconProps = SVGProps<SVGSVGElement> & { size?: number | string };
+type Workspace = {
+  id: string;
+  name: string;
+};
 
-function InlineIcon({ name, size, width, height, ...props }: IconProps & { name: string }) {
-  const paths: Record<string, React.ReactNode> = {
-    ArrowUpRight: <><path d="M7 17 17 7"/><path d="M8 7h9v9"/></>,
-    ArrowDownRight: <><path d="M7 7 17 17"/><path d="M17 8v9H8"/></>,
-    MessageSquare: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/></>,
-    Bot: <><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6"/></>,
-    Users: <><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 5"/></>,
-    Zap: <path d="m13 2-9 12h7l-1 8 10-13h-7z"/>,
-    Clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
-    CheckCircle2: <><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></>,
-    AlertCircle: <><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></>,
-    TrendingUp: <><path d="m3 17 6-6 4 4 7-8"/><path d="M14 7h6v6"/></>,
-    Sparkles: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></>,
-    ChevronRight: <path d="m9 18 6-6-6-6"/>,
-    MoreHorizontal: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
-    Instagram: <><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></>,
-    Mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></>,
-    MessageCircle: <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4A8.5 8.5 0 1 1 21 11.5Z"/></>,
-    Facebook: <><path d="M14 21v-8h3l.5-3H14V8c0-1 .4-1.5 1.6-1.5H18V4h-2.8C12.5 4 11 5.6 11 8v2H8v3h3v8"/></>,
-    CalendarDays: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></>,
-    Activity: <><path d="M3 12h4l3-8 4 16 3-8h4"/></>,
-    CircleDot: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/></>,
-    Play: <path d="m8 5 11 7-11 7z"/>,
-    Pause: <><path d="M8 5h3v14H8zM15 5h3v14h-3z"/></>,
-    Settings2: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8-.1 1.7 1.7 0 0 0-1 1.5V21h-3.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.1l-.2.1L7 16.6l.1-.1A1.7 1.7 0 0 0 7.4 15a1.7 1.7 0 0 0-1.3-1H6v-3h.1a1.7 1.7 0 0 0 1.3-1 1.7 1.7 0 0 0-.3-1.9L7 8l1.7-2.9.2.1a1.7 1.7 0 0 0 1.8.1 1.7 1.7 0 0 0 1-1.5V3h3.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.1l.2-.1L19 7.4l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.3 1h.1v3h-.1a1.7 1.7 0 0 0-1.3.6z"/></>,
-  };
-  return <svg {...props} width={width ?? size ?? 24} height={height ?? size ?? 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths.Sparkles}</svg>;
+type Conversation = {
+  id: string;
+  channel: string;
+  status: string;
+  ai_enabled: boolean;
+  human_takeover: boolean;
+  last_message_at: string | null;
+  created_at: string;
+  customer_id: string | null;
+};
+
+type Customer = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  channel: string | null;
+};
+
+type Message = {
+  id: string;
+  conversation_id: string;
+  sender_type: string;
+  message_text: string;
+  delivery_status: string;
+  ai_generated: boolean;
+  created_at: string;
+};
+
+type Channel = {
+  id: string;
+  channel: string;
+  account_name: string | null;
+  is_connected: boolean;
+  is_enabled: boolean;
+};
+
+type AISettings = {
+  business_name: string | null;
+  ai_mode: string | null;
+};
+
+type DashboardStats = {
+  conversations: number;
+  openConversations: number;
+  customers: number;
+  totalMessages: number;
+  aiReplies: number;
+  humanReplies: number;
+  activeChannels: number;
+};
+
+const slides = [
+  {
+    eyebrow: "YOUR BUSINESS NEVER SLEEPS",
+    title: "Turn every message into an opportunity.",
+    description:
+      "Let AI handle customer conversations, answer questions and help your business close more deals, even when you're offline.",
+    badge: "24/7 AI CUSTOMER ASSISTANT",
+    primary: "Open your inbox",
+    primaryLink: "/dashboard/inbox",
+    secondary: "Configure your AI",
+    secondaryLink: "/dashboard/automation",
+    icon: MessageSquare,
+    gradient: "from-[#5b21b6] via-[#6d28d9] to-[#9333ea]",
+    visual: "conversation",
+  },
+  {
+    eyebrow: "SMART AUTOMATION",
+    title: "Your best assistant works around the clock.",
+    description:
+      "Automate repetitive customer questions, maintain your brand voice and keep conversations moving with intelligent AI responses.",
+    badge: "INTELLIGENT AUTO-REPLIES",
+    primary: "Explore automation",
+    primaryLink: "/dashboard/automation",
+    secondary: "Train your AI",
+    secondaryLink: "/dashboard/knowledge",
+    icon: Bot,
+    gradient: "from-[#312e81] via-[#5b21b6] to-[#7c3aed]",
+    visual: "automation",
+  },
+  {
+    eyebrow: "ONE INBOX. EVERY CHANNEL.",
+    title: "Bring every customer conversation together.",
+    description:
+      "Manage conversations across supported messaging channels from one central workspace and deliver a consistent customer experience.",
+    badge: "MULTI-CHANNEL MESSAGING",
+    primary: "View integrations",
+    primaryLink: "/dashboard/integrations",
+    secondary: "View conversations",
+    secondaryLink: "/dashboard/inbox",
+    icon: Plug,
+    gradient: "from-[#4338ca] via-[#6d28d9] to-[#a855f7]",
+    visual: "channels",
+  },
+];
+
+const channelIcons: Record<string, typeof MessageSquare> = {
+  whatsapp: MessageSquare,
+  instagram: Camera,
+  facebook: Contact,
+  messenger: Contact,
+  telegram: Send,
+  email: Mail,
+  website: Globe,
+  x: MessageSquare,
+};
+
+const channelColors: Record<string, string> = {
+  whatsapp: "bg-green-100 text-green-700",
+  instagram: "bg-pink-100 text-pink-700",
+  facebook: "bg-blue-100 text-blue-700",
+  messenger: "bg-blue-100 text-blue-700",
+  telegram: "bg-sky-100 text-sky-700",
+  email: "bg-orange-100 text-orange-700",
+  website: "bg-violet-100 text-violet-700",
+  x: "bg-gray-100 text-gray-700",
+};
+
+function formatChannel(channel: string) {
+  if (!channel) return "Messaging";
+  return channel.charAt(0).toUpperCase() + channel.slice(1);
 }
 
-const ArrowUpRight = (props: IconProps) => <InlineIcon name="ArrowUpRight" {...props} />;
-const ArrowDownRight = (props: IconProps) => <InlineIcon name="ArrowDownRight" {...props} />;
-const MessageSquare = (props: IconProps) => <InlineIcon name="MessageSquare" {...props} />;
-const Bot = (props: IconProps) => <InlineIcon name="Bot" {...props} />;
-const Users = (props: IconProps) => <InlineIcon name="Users" {...props} />;
-const Zap = (props: IconProps) => <InlineIcon name="Zap" {...props} />;
-const Clock = (props: IconProps) => <InlineIcon name="Clock" {...props} />;
-const CheckCircle2 = (props: IconProps) => <InlineIcon name="CheckCircle2" {...props} />;
-const AlertCircle = (props: IconProps) => <InlineIcon name="AlertCircle" {...props} />;
-const TrendingUp = (props: IconProps) => <InlineIcon name="TrendingUp" {...props} />;
-const Sparkles = (props: IconProps) => <InlineIcon name="Sparkles" {...props} />;
-const ChevronRight = (props: IconProps) => <InlineIcon name="ChevronRight" {...props} />;
-const MoreHorizontal = (props: IconProps) => <InlineIcon name="MoreHorizontal" {...props} />;
-const Instagram = (props: IconProps) => <InlineIcon name="Instagram" {...props} />;
-const Mail = (props: IconProps) => <InlineIcon name="Mail" {...props} />;
-const MessageCircle = (props: IconProps) => <InlineIcon name="MessageCircle" {...props} />;
-const Facebook = (props: IconProps) => <InlineIcon name="Facebook" {...props} />;
-const CalendarDays = (props: IconProps) => <InlineIcon name="CalendarDays" {...props} />;
-const Activity = (props: IconProps) => <InlineIcon name="Activity" {...props} />;
-const CircleDot = (props: IconProps) => <InlineIcon name="CircleDot" {...props} />;
-const Play = (props: IconProps) => <InlineIcon name="Play" {...props} />;
-const Pause = (props: IconProps) => <InlineIcon name="Pause" {...props} />;
-const Settings2 = (props: IconProps) => <InlineIcon name="Settings2" {...props} />;
+function formatTime(date: string | null) {
+  if (!date) return "No activity yet";
 
+  const time = new Date(date);
+  if (Number.isNaN(time.getTime())) return "Unknown activity";
 
-const stats = [
-  {
-    title: "Total conversations",
-    value: "2,847",
-    change: "+18.6%",
-    positive: true,
-    description: "vs. last month",
-    icon: MessageSquare,
-    color: "purple",
-  },
-  {
-    title: "AI replies sent",
-    value: "8,429",
-    change: "+24.8%",
-    positive: true,
-    description: "vs. last month",
-    icon: Bot,
-    color: "blue",
-  },
-  {
-    title: "Leads generated",
-    value: "384",
-    change: "+12.4%",
-    positive: true,
-    description: "vs. last month",
-    icon: Users,
-    color: "green",
-  },
-  {
-    title: "Average response time",
-    value: "8 sec",
-    change: "-42.3%",
-    positive: true,
-    description: "faster than before",
-    icon: Clock,
-    color: "orange",
-  },
-];
+  const difference = Date.now() - time.getTime();
 
-const conversations = [
-  {
-    name: "Olivia Johnson",
-    initials: "OJ",
-    color: "pink",
-    channel: "WhatsApp",
-    channelIcon: MessageCircle,
-    message: "Do you have the black one available in size M?",
-    time: "2 min ago",
-    status: "AI replied",
-    statusColor: "green",
-    intent: "Purchase intent",
-    intentColor: "purple",
-  },
-  {
-    name: "Michael Anderson",
-    initials: "MA",
-    color: "blue",
-    channel: "Instagram",
-    channelIcon: Instagram,
-    message: "Can I get more details about your delivery options?",
-    time: "8 min ago",
-    status: "AI replied",
-    statusColor: "green",
-    intent: "Product inquiry",
-    intentColor: "blue",
-  },
-  {
-    name: "Sophia Williams",
-    initials: "SW",
-    color: "orange",
-    channel: "Messenger",
-    channelIcon: Facebook,
-    message: "Thank you! I would like to go ahead with the order.",
-    time: "15 min ago",
-    status: "Needs attention",
-    statusColor: "orange",
-    intent: "Ready to buy",
-    intentColor: "green",
-  },
-  {
-    name: "James Wilson",
-    initials: "JW",
-    color: "green",
-    channel: "Email",
-    channelIcon: Mail,
-    message: "I'm interested in your premium package.",
-    time: "24 min ago",
-    status: "AI replied",
-    statusColor: "green",
-    intent: "Sales inquiry",
-    intentColor: "blue",
-  },
-];
+  if (difference < 0) return time.toLocaleDateString();
 
-const activities = [
-  {
-    icon: Bot,
-    color: "purple",
-    title: "AI handled a conversation",
-    description: "Olivia Johnson · WhatsApp",
-    time: "2 min ago",
-  },
-  {
-    icon: CheckCircle2,
-    color: "green",
-    title: "Lead marked as qualified",
-    description: "Michael Anderson · Instagram",
-    time: "12 min ago",
-  },
-  {
-    icon: Sparkles,
-    color: "blue",
-    title: "AI successfully answered a FAQ",
-    description: "Sophia Williams · Messenger",
-    time: "18 min ago",
-  },
-  {
-    icon: Users,
-    color: "orange",
-    title: "New contact added",
-    description: "James Wilson · Email",
-    time: "32 min ago",
-  },
-];
+  const minutes = Math.floor(difference / 60000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
 
-const performance = [
-  { day: "Mon", value: 42 },
-  { day: "Tue", value: 65 },
-  { day: "Wed", value: 55 },
-  { day: "Thu", value: 78 },
-  { day: "Fri", value: 68 },
-  { day: "Sat", value: 92 },
-  { day: "Sun", value: 84 },
-];
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days < 7) return `${days}d ago`;
 
-export default function DashboardPage() {
+  return time.toLocaleDateString();
+}
+
+function StatCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+  color,
+  href,
+}: {
+  title: string;
+  value: number | string;
+  description: string;
+  icon: typeof MessageSquare;
+  color: string;
+  href: string;
+}) {
   return (
-    <div className="sr-overview">
-      {/* Welcome Header */}
-      <section className="sr-overview-heading">
+    <Link
+      href={href}
+      className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-violet-200 hover:shadow-lg sm:p-6"
+    >
+      <div className="flex items-start justify-between">
         <div>
-          <div className="sr-overview-greeting">
-            <span className="sr-greeting-dot" />
-            YOUR BUSINESS AT A GLANCE
-          </div>
-
-          <h1>
-            Good morning, <span>Samuel</span> 👋
-          </h1>
-
-          <p>
-            Here&apos;s what&apos;s happening with your AI assistant today.
-          </p>
+          <p className="text-sm font-medium text-gray-500">{title}</p>
+          <h3 className="mt-3 text-3xl font-bold tracking-tight text-gray-900">
+            {value}
+          </h3>
         </div>
-
-        <div className="sr-overview-heading-actions">
-          <button className="sr-overview-date">
-            <CalendarDays size={17} />
-            Last 7 days
-          </button>
-
-          <Link href="/dashboard/inbox" className="sr-overview-primary-button">
-            <MessageSquare size={17} />
-            Open inbox
-          </Link>
+        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${color}`}>
+          <Icon className="h-6 w-6" />
         </div>
-      </section>
-
-      {/* AI Automation Banner */}
-      <section className="sr-automation-banner">
-        <div className="sr-automation-banner-glow" />
-
-        <div className="sr-automation-banner-left">
-          <div className="sr-automation-banner-icon">
-            <Bot size={25} />
-            <span className="sr-automation-icon-sparkle">
-              <Sparkles size={11} />
-            </span>
-          </div>
-
-          <div className="sr-automation-banner-copy">
-            <div className="sr-automation-banner-title">
-              <h2>Your AI assistant is ready</h2>
-
-              <span className="sr-automation-status">
-                <span />
-                Active
-              </span>
-            </div>
-
-            <p>
-              Your AI is helping manage conversations and respond to customers.
-              You can adjust its automation settings anytime.
-            </p>
-
-            <div className="sr-automation-banner-meta">
-              <span>
-                <Zap size={14} />
-                AI powered
-              </span>
-
-              <span>
-                <Clock size={14} />
-                24/7 availability
-              </span>
-
-              <span>
-                <CheckCircle2 size={14} />
-                Brand trained
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <Link
-          href="/dashboard/automation"
-          className="sr-automation-banner-button"
-        >
-          Manage automation
-          <ArrowUpRight size={16} />
-        </Link>
-      </section>
-
-      {/* Stats */}
-      <section className="sr-overview-stats">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-
-          return (
-            <div className="sr-stat-card" key={stat.title}>
-              <div className="sr-stat-card-top">
-                <div className={`sr-stat-icon sr-stat-icon-${stat.color}`}>
-                  <Icon size={20} />
-                </div>
-
-                <button
-                  className="sr-stat-more"
-                  aria-label={`More information about ${stat.title}`}
-                >
-                  <MoreHorizontal size={19} />
-                </button>
-              </div>
-
-              <p className="sr-stat-title">{stat.title}</p>
-
-              <div className="sr-stat-value-row">
-                <h3>{stat.value}</h3>
-
-                <span
-                  className={`sr-stat-change ${
-                    stat.positive ? "sr-stat-change-positive" : ""
-                  }`}
-                >
-                  {stat.positive ? (
-                    <ArrowUpRight size={14} />
-                  ) : (
-                    <ArrowDownRight size={14} />
-                  )}
-
-                  {stat.change}
-                </span>
-              </div>
-
-              <p className="sr-stat-description">{stat.description}</p>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* Analytics + AI Performance */}
-      <section className="sr-overview-middle">
-        <div className="sr-overview-card sr-conversation-chart-card">
-          <div className="sr-card-heading">
-            <div>
-              <h3>Conversation activity</h3>
-              <p>Customer conversations handled over time</p>
-            </div>
-
-            <button className="sr-card-period">
-              This week
-              <ChevronRight size={15} />
-            </button>
-          </div>
-
-          <div className="sr-chart-summary">
-            <div>
-              <h2>1,284</h2>
-              <span className="sr-chart-summary-positive">
-                <TrendingUp size={14} />
-                18.6%
-              </span>
-            </div>
-
-            <p>Conversations this week</p>
-          </div>
-
-          <div className="sr-chart">
-            <div className="sr-chart-grid">
-              <span>400</span>
-              <span>300</span>
-              <span>200</span>
-              <span>100</span>
-              <span>0</span>
-            </div>
-
-            <div className="sr-chart-bars">
-              {performance.map((item, index) => (
-                <div className="sr-chart-bar-column" key={item.day}>
-                  <div className="sr-chart-bar-track">
-                    <div
-                      className={`sr-chart-bar ${
-                        index === 5 ? "sr-chart-bar-highlight" : ""
-                      }`}
-                      style={{ height: `${item.value}%` }}
-                    >
-                      {index === 5 && (
-                        <div className="sr-chart-tooltip">
-                          368 conversations
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <span>{item.day}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="sr-chart-footer">
-            <span>
-              <span className="sr-chart-legend-dot" />
-              Conversations handled
-            </span>
-
-            <span>Updated just now</span>
-          </div>
-        </div>
-
-        {/* AI Performance */}
-        <div className="sr-overview-card sr-ai-performance-card">
-          <div className="sr-card-heading">
-            <div>
-              <h3>AI performance</h3>
-              <p>Your assistant&apos;s performance</p>
-            </div>
-
-            <div className="sr-ai-performance-icon">
-              <Sparkles size={18} />
-            </div>
-          </div>
-
-          <div className="sr-ai-score">
-            <div className="sr-ai-score-ring">
-              <svg viewBox="0 0 120 120">
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="49"
-                  className="sr-ai-score-track"
-                />
-
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="49"
-                  className="sr-ai-score-progress"
-                  strokeDasharray="308"
-                  strokeDashoffset="46"
-                />
-              </svg>
-
-              <div className="sr-ai-score-center">
-                <strong>85%</strong>
-                <span>Efficiency</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="sr-ai-performance-list">
-            <div>
-              <span className="sr-ai-performance-label">
-                <span className="sr-ai-performance-dot sr-dot-purple" />
-                Conversations automated
-              </span>
-
-              <strong>78%</strong>
-            </div>
-
-            <div>
-              <span className="sr-ai-performance-label">
-                <span className="sr-ai-performance-dot sr-dot-blue" />
-                Customer satisfaction
-              </span>
-
-              <strong>94%</strong>
-            </div>
-
-            <div>
-              <span className="sr-ai-performance-label">
-                <span className="sr-ai-performance-dot sr-dot-green" />
-                Successful responses
-              </span>
-
-              <strong>96%</strong>
-            </div>
-          </div>
-
-          <Link
-            href="/dashboard/analytics"
-            className="sr-ai-performance-link"
-          >
-            View detailed analytics
-            <ArrowUpRight size={15} />
-          </Link>
-        </div>
-      </section>
-
-      {/* Recent Conversations */}
-      <section className="sr-overview-card sr-recent-conversations">
-        <div className="sr-card-heading">
-          <div>
-            <h3>Recent conversations</h3>
-            <p>See what your AI and customers are talking about</p>
-          </div>
-
-          <Link href="/dashboard/inbox" className="sr-card-view-all">
-            View all conversations
-            <ArrowUpRight size={15} />
-          </Link>
-        </div>
-
-        <div className="sr-conversation-table-wrapper">
-          <table className="sr-conversation-table">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Last message</th>
-                <th>Channel</th>
-                <th>Intent</th>
-                <th>Status</th>
-                <th>Time</th>
-                <th />
-              </tr>
-            </thead>
-
-            <tbody>
-              {conversations.map((conversation) => {
-                const ChannelIcon = conversation.channelIcon;
-
-                return (
-                  <tr key={conversation.name}>
-                    <td>
-                      <div className="sr-table-customer">
-                        <div
-                          className={`sr-customer-avatar sr-avatar-${conversation.color}`}
-                        >
-                          {conversation.initials}
-                        </div>
-
-                        <strong>{conversation.name}</strong>
-                      </div>
-                    </td>
-
-                    <td>
-                      <span className="sr-table-message">
-                        {conversation.message}
-                      </span>
-                    </td>
-
-                    <td>
-                      <span className="sr-table-channel">
-                        <ChannelIcon size={15} />
-                        {conversation.channel}
-                      </span>
-                    </td>
-
-                    <td>
-                      <span
-                        className={`sr-table-intent sr-intent-${conversation.intentColor}`}
-                      >
-                        {conversation.intent}
-                      </span>
-                    </td>
-
-                    <td>
-                      <span
-                        className={`sr-table-status sr-status-${conversation.statusColor}`}
-                      >
-                        <span />
-                        {conversation.status}
-                      </span>
-                    </td>
-
-                    <td>
-                      <span className="sr-table-time">
-                        {conversation.time}
-                      </span>
-                    </td>
-
-                    <td>
-                      <Link
-                        href="/dashboard/inbox"
-                        className="sr-table-open"
-                        aria-label={`Open conversation with ${conversation.name}`}
-                      >
-                        <ChevronRight size={17} />
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="sr-mobile-conversation-list">
-          {conversations.map((conversation) => {
-            const ChannelIcon = conversation.channelIcon;
-
-            return (
-              <Link
-                href="/dashboard/inbox"
-                className="sr-mobile-conversation"
-                key={conversation.name}
-              >
-                <div
-                  className={`sr-customer-avatar sr-avatar-${conversation.color}`}
-                >
-                  {conversation.initials}
-                </div>
-
-                <div className="sr-mobile-conversation-info">
-                  <div className="sr-mobile-conversation-top">
-                    <strong>{conversation.name}</strong>
-                    <span>{conversation.time}</span>
-                  </div>
-
-                  <p>{conversation.message}</p>
-
-                  <div className="sr-mobile-conversation-bottom">
-                    <span className="sr-table-channel">
-                      <ChannelIcon size={14} />
-                      {conversation.channel}
-                    </span>
-
-                    <span
-                      className={`sr-table-status sr-status-${conversation.statusColor}`}
-                    >
-                      <span />
-                      {conversation.status}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Bottom Section */}
-      <section className="sr-overview-bottom">
-        {/* Activity */}
-        <div className="sr-overview-card sr-activity-card">
-          <div className="sr-card-heading">
-            <div>
-              <h3>Recent activity</h3>
-              <p>Latest updates from your workspace</p>
-            </div>
-
-            <button
-              className="sr-card-more-button"
-              aria-label="More activity options"
-            >
-              <MoreHorizontal size={19} />
-            </button>
-          </div>
-
-          <div className="sr-activity-list">
-            {activities.map((activity, index) => {
-              const Icon = activity.icon;
-
-              return (
-                <div className="sr-activity-item" key={index}>
-                  <div className={`sr-activity-icon sr-activity-${activity.color}`}>
-                    <Icon size={17} />
-                  </div>
-
-                  <div className="sr-activity-content">
-                    <strong>{activity.title}</strong>
-                    <p>{activity.description}</p>
-                  </div>
-
-                  <span className="sr-activity-time">{activity.time}</span>
-                </div>
-              );
-            })}
-          </div>
-
-          <Link
-            href="/dashboard/analytics"
-            className="sr-activity-footer-link"
-          >
-            View all activity
-            <ChevronRight size={16} />
-          </Link>
-        </div>
-
-        {/* Channels */}
-        <div className="sr-overview-card sr-channels-card">
-          <div className="sr-card-heading">
-            <div>
-              <h3>Connected channels</h3>
-              <p>Manage your business messaging channels</p>
-            </div>
-
-            <Link
-              href="/dashboard/integrations"
-              className="sr-card-more-button"
-              aria-label="Manage channels"
-            >
-              <Settings2 size={18} />
-            </Link>
-          </div>
-
-          <div className="sr-channel-list">
-            <div className="sr-channel-item">
-              <div className="sr-channel-icon sr-channel-whatsapp">
-                <MessageCircle size={20} />
-              </div>
-
-              <div className="sr-channel-info">
-                <strong>WhatsApp Business</strong>
-                <span>Not connected</span>
-              </div>
-
-              <span className="sr-channel-disconnected">
-                <CircleDot size={13} />
-                Connect
-              </span>
-            </div>
-
-            <div className="sr-channel-item">
-              <div className="sr-channel-icon sr-channel-instagram">
-                <Instagram size={20} />
-              </div>
-
-              <div className="sr-channel-info">
-                <strong>Instagram</strong>
-                <span>Not connected</span>
-              </div>
-
-              <span className="sr-channel-disconnected">
-                <CircleDot size={13} />
-                Connect
-              </span>
-            </div>
-
-            <div className="sr-channel-item">
-              <div className="sr-channel-icon sr-channel-messenger">
-                <Facebook size={20} />
-              </div>
-
-              <div className="sr-channel-info">
-                <strong>Facebook Messenger</strong>
-                <span>Not connected</span>
-              </div>
-
-              <span className="sr-channel-disconnected">
-                <CircleDot size={13} />
-                Connect
-              </span>
-            </div>
-
-            <div className="sr-channel-item">
-              <div className="sr-channel-icon sr-channel-email">
-                <Mail size={20} />
-              </div>
-
-              <div className="sr-channel-info">
-                <strong>Email</strong>
-                <span>Not connected</span>
-              </div>
-
-              <span className="sr-channel-disconnected">
-                <CircleDot size={13} />
-                Connect
-              </span>
-            </div>
-          </div>
-
-          <Link
-            href="/dashboard/integrations"
-            className="sr-connect-channel-button"
-          >
-            <Zap size={16} />
-            Connect a channel
-            <ArrowUpRight size={15} />
-          </Link>
-        </div>
-
-        {/* Quick Actions */}
-        <div className="sr-overview-card sr-quick-actions-card">
-          <div className="sr-card-heading">
-            <div>
-              <h3>Quick actions</h3>
-              <p>Manage your AI assistant</p>
-            </div>
-          </div>
-
-          <Link
-            href="/dashboard/automation"
-            className="sr-quick-action"
-          >
-            <div className="sr-quick-action-icon sr-quick-purple">
-              <Bot size={18} />
-            </div>
-
-            <div>
-              <strong>Configure AI automation</strong>
-              <span>Set your reply rules and behavior</span>
-            </div>
-
-            <ChevronRight size={17} />
-          </Link>
-
-          <Link
-            href="/dashboard/knowledge"
-            className="sr-quick-action"
-          >
-            <div className="sr-quick-action-icon sr-quick-blue">
-              <BrainCircuitIcon />
-            </div>
-
-            <div>
-              <strong>Train your AI</strong>
-              <span>Teach it about your business</span>
-            </div>
-
-            <ChevronRight size={17} />
-          </Link>
-
-          <Link
-            href="/dashboard/integrations"
-            className="sr-quick-action"
-          >
-            <div className="sr-quick-action-icon sr-quick-green">
-              <Zap size={18} />
-            </div>
-
-            <div>
-              <strong>Connect messaging channels</strong>
-              <span>Bring customer messages into one inbox</span>
-            </div>
-
-            <ChevronRight size={17} />
-          </Link>
-
-          <Link
-            href="/dashboard/analytics"
-            className="sr-quick-action"
-          >
-            <div className="sr-quick-action-icon sr-quick-orange">
-              <Activity size={18} />
-            </div>
-
-            <div>
-              <strong>Explore AI analytics</strong>
-              <span>Track performance and customer activity</span>
-            </div>
-
-            <ChevronRight size={17} />
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="sr-overview-footer">
-        <span>
-          <span className="sr-footer-status-dot" />
-          SleepReply AI systems operational
-        </span>
-
-        <span>Made for businesses that never want to miss a customer.</span>
-      </footer>
+      </div>
+      <div className="mt-5 flex items-center justify-between">
+        <p className="text-xs text-gray-500">{description}</p>
+        <ArrowUpRight className="h-4 w-4 text-gray-400 transition group-hover:text-violet-600" />
+      </div>
+    </Link>
+  );
+}
+
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  href,
+  action,
+}: {
+  icon: typeof MessageSquare;
+  title: string;
+  description: string;
+  href: string;
+  action: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
+        <Icon className="h-7 w-7" />
+      </div>
+      <h3 className="mt-4 text-base font-semibold text-gray-900">{title}</h3>
+      <p className="mt-2 max-w-sm text-sm leading-6 text-gray-500">{description}</p>
+      <Link
+        href={href}
+        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
+      >
+        {action}
+        <ArrowRight className="h-4 w-4" />
+      </Link>
     </div>
   );
 }
 
-function BrainCircuitIcon() {
-  return <Sparkles size={18} />;
+export default function DashboardOverview() {
+  // Memoize the client so the callback dependency remains stable across renders.
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [aiSettings, setAISettings] = useState<AISettings | null>(null);
+  const [stats, setStats] = useState<DashboardStats>({
+    conversations: 0,
+    openConversations: 0,
+    customers: 0,
+    totalMessages: 0,
+    aiReplies: 0,
+    humanReplies: 0,
+    activeChannels: 0,
+  });
+
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+
+  const loadDashboard = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+
+      setError("");
+
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+          throw new Error("Your session has expired. Please sign in again.");
+        }
+
+        const { data: workspaceData, error: workspaceError } = await supabase
+          .from("workspaces")
+          .select("id, name")
+          .eq("owner_id", user.id)
+          .maybeSingle();
+
+        if (workspaceError) throw workspaceError;
+
+        if (!workspaceData) {
+          setWorkspace(null);
+          setStats({
+            conversations: 0,
+            openConversations: 0,
+            customers: 0,
+            totalMessages: 0,
+            aiReplies: 0,
+            humanReplies: 0,
+            activeChannels: 0,
+          });
+          setConversations([]);
+          setCustomers([]);
+          setChannels([]);
+          setAISettings(null);
+          return;
+        }
+
+        const workspaceId = workspaceData.id;
+        setWorkspace(workspaceData);
+
+        const [
+          conversationResult,
+          customerResult,
+          messageResult,
+          channelResult,
+          aiResult,
+        ] = await Promise.all([
+          supabase
+            .from("conversations")
+            .select(
+              "id, channel, status, ai_enabled, human_takeover, last_message_at, created_at, customer_id"
+            )
+            .eq("workspace_id", workspaceId)
+            .order("last_message_at", { ascending: false, nullsFirst: false })
+            .limit(10),
+          supabase
+            .from("customers")
+            .select("id, full_name, email, channel")
+            .eq("workspace_id", workspaceId)
+            .order("created_at", { ascending: false })
+            .limit(1000),
+          supabase
+            .from("messages")
+            .select(
+              "id, conversation_id, sender_type, message_text, delivery_status, ai_generated, created_at"
+            )
+            .eq("workspace_id", workspaceId)
+            .order("created_at", { ascending: false })
+            .limit(1000),
+          supabase
+            .from("connected_channels_safe")
+            .select("id, channel, account_name, is_connected, is_enabled")
+            .eq("workspace_id", workspaceId),
+          supabase
+            .from("ai_settings")
+            .select("business_name, ai_mode")
+            .eq("workspace_id", workspaceId)
+            .maybeSingle(),
+        ]);
+
+        if (conversationResult.error) throw conversationResult.error;
+        if (customerResult.error) throw customerResult.error;
+        if (messageResult.error) throw messageResult.error;
+        if (channelResult.error) throw channelResult.error;
+        if (aiResult.error) throw aiResult.error;
+
+        const conversationData = conversationResult.data || [];
+        const customerData = customerResult.data || [];
+        const messageData = messageResult.data || [];
+        const channelData = channelResult.data || [];
+
+        setConversations(conversationData);
+        setCustomers(customerData);
+        setChannels(channelData);
+        setAISettings(aiResult.data);
+
+        setStats({
+          conversations: conversationData.length,
+          openConversations: conversationData.filter((item) => item.status === "open").length,
+          customers: customerData.length,
+          totalMessages: messageData.length,
+          aiReplies: messageData.filter(
+            (message) => message.sender_type === "ai" || message.ai_generated
+          ).length,
+          humanReplies: messageData.filter((message) => message.sender_type === "agent").length,
+          activeChannels: channelData.filter(
+            (channel) => channel.is_connected && channel.is_enabled
+          ).length,
+        });
+      } catch (err) {
+        console.error("Overview dashboard error:", err);
+        setError(
+          err instanceof Error ? err.message : "Unable to load your dashboard."
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [supabase]
+  );
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  useEffect(() => {
+    if (!autoPlay) return;
+    const timer = window.setInterval(() => {
+      setSlideIndex((current) => (current + 1) % slides.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
+
+  function nextSlide() {
+    setSlideIndex((current) => (current + 1) % slides.length);
+  }
+
+  function previousSlide() {
+    setSlideIndex((current) => (current - 1 + slides.length) % slides.length);
+  }
+
+  function getCustomerName(customerId: string | null) {
+    if (!customerId) return "Unknown customer";
+    const customer = customers.find((item) => item.id === customerId);
+    return customer?.full_name || customer?.email || "Customer";
+  }
+
+  function getChannelIcon(channel: string) {
+    return channelIcons[channel?.toLowerCase()] || MessageSquare;
+  }
+
+  const currentSlide = slides[slideIndex];
+  const SlideIcon = currentSlide.icon;
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
+          <p className="text-sm text-gray-500">Preparing your SleepReply dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-medium text-violet-600">
+              <Sparkles className="h-4 w-4" />
+              SleepReply AI Workspace
+            </p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+              {workspace?.name ? `Welcome to ${workspace.name}` : "Welcome to SleepReply AI"}
+            </h1>
+            <p className="mt-2 text-sm text-gray-500 sm:text-base">
+              Your conversations, automation and customer activity in one place.
+            </p>
+          </div>
+          <button
+            onClick={() => void loadDashboard(true)}
+            disabled={refreshing}
+            className="flex w-fit items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+            Refresh dashboard
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 shrink-0" />
+              {error}
+            </div>
+            <button onClick={() => void loadDashboard()} className="shrink-0 font-semibold underline">
+              Retry
+            </button>
+          </div>
+        )}
+
+        <section
+          className={`relative mb-8 min-h-[340px] overflow-hidden rounded-3xl bg-gradient-to-br ${currentSlide.gradient} text-white shadow-xl transition-colors duration-1000 sm:min-h-[390px] lg:min-h-[420px]`}
+          onMouseEnter={() => setAutoPlay(false)}
+          onMouseLeave={() => setAutoPlay(true)}
+        >
+          <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+          <div className="absolute -bottom-28 left-1/3 h-80 w-80 rounded-full bg-fuchsia-300/10 blur-3xl" />
+
+          <div className="relative grid min-h-[340px] items-center gap-8 p-6 sm:min-h-[390px] sm:p-10 lg:grid-cols-2 lg:p-14">
+            <div className="max-w-xl">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold tracking-wider backdrop-blur">
+                <Sparkles className="h-4 w-4" />
+                {currentSlide.badge}
+              </div>
+              <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-violet-100">
+                {currentSlide.eyebrow}
+              </p>
+              <h2
+                key={slideIndex}
+                className="animate-[fadeInUp_0.6s_ease-out] text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+              >
+                {currentSlide.title}
+              </h2>
+              <p className="mt-5 max-w-lg text-sm leading-7 text-violet-100 sm:text-base">
+                {currentSlide.description}
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link
+                  href={currentSlide.primaryLink}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-violet-700 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50"
+                >
+                  {currentSlide.primary}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href={currentSlide.secondaryLink}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
+                >
+                  {currentSlide.secondary}
+                </Link>
+              </div>
+            </div>
+
+            <div className="relative hidden h-[280px] items-center justify-center lg:flex">
+              <div className="absolute h-64 w-64 animate-pulse rounded-full border border-white/10 bg-white/5" />
+              <div className="absolute h-48 w-48 rounded-full border border-white/20 bg-white/5" />
+              <div
+                key={`visual-${slideIndex}`}
+                className="relative w-full max-w-sm animate-[fadeInUp_0.7s_ease-out]"
+              >
+                <div className="rounded-2xl border border-white/20 bg-white/10 p-5 shadow-2xl backdrop-blur-xl">
+                  <div className="mb-5 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20">
+                        <SlideIcon className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold">SleepReply AI</p>
+                        <p className="text-xs text-violet-100">Intelligent assistant</p>
+                      </div>
+                    </div>
+                    <span className="flex items-center gap-1.5 rounded-full bg-green-400/20 px-2 py-1 text-xs text-green-100">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-green-300" />
+                      AI
+                    </span>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="max-w-[85%] rounded-2xl rounded-bl-sm bg-white/15 p-3 text-xs leading-5">
+                      Hello! I would like to know more about your services.
+                    </div>
+                    <div className="ml-auto max-w-[90%] rounded-2xl rounded-br-sm bg-white p-3 text-xs leading-5 text-violet-800">
+                      Hello! Thanks for reaching out. I would be happy to help. What would you like to know?
+                    </div>
+                    <div className="max-w-[65%] rounded-2xl rounded-bl-sm bg-white/15 p-3 text-xs">
+                      Are you available today?
+                    </div>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between border-t border-white/15 pt-4">
+                    <span className="text-xs text-violet-100">AI is handling the conversation</span>
+                    <CheckCircle2 className="h-4 w-4 text-green-300" />
+                  </div>
+                </div>
+                <div className="absolute -right-5 -top-5 flex items-center gap-2 rounded-xl border border-white/20 bg-white px-3 py-2 text-xs font-semibold text-violet-700 shadow-lg">
+                  <Zap className="h-4 w-4 text-amber-500" />
+                  Smart replies
+                </div>
+                <div className="absolute -bottom-5 -left-5 flex items-center gap-2 rounded-xl border border-white/20 bg-white px-3 py-2 text-xs font-semibold text-violet-700 shadow-lg">
+                  <Clock3 className="h-4 w-4 text-green-500" />
+                  24/7 assistant
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="absolute bottom-5 left-6 right-6 flex items-center justify-between sm:left-10 sm:right-10 lg:bottom-7 lg:left-14 lg:right-14">
+            <div className="flex items-center gap-2">
+              {slides.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => setSlideIndex(index)}
+                  aria-label={`Go to slide ${index + 1}`}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    index === slideIndex ? "w-8 bg-white" : "w-2 bg-white/40 hover:bg-white/70"
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={previousSlide}
+                aria-label="Previous slide"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                onClick={nextSlide}
+                aria-label="Next slide"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { title: "Open Inbox", description: "Manage conversations", icon: Inbox, href: "/dashboard/inbox", color: "bg-violet-100 text-violet-600" },
+            { title: "Train Your AI", description: "Improve AI knowledge", icon: Brain, href: "/dashboard/knowledge", color: "bg-blue-100 text-blue-600" },
+            { title: "Automation", description: "Configure auto-replies", icon: Zap, href: "/dashboard/automation", color: "bg-amber-100 text-amber-600" },
+            { title: "Integrations", description: "Manage your channels", icon: Plug, href: "/dashboard/integrations", color: "bg-emerald-100 text-emerald-600" },
+          ].map((action) => (
+            <Link
+              key={action.title}
+              href={action.href}
+              className="group flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-violet-200 hover:shadow-md sm:p-5"
+            >
+              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${action.color}`}>
+                <action.icon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-gray-900">{action.title}</p>
+                <p className="mt-1 hidden text-xs text-gray-500 sm:block">{action.description}</p>
+              </div>
+              <ArrowUpRight className="ml-auto hidden h-4 w-4 shrink-0 text-gray-400 group-hover:text-violet-600 sm:block" />
+            </Link>
+          ))}
+        </div>
+
+        <div className="mb-8">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900 sm:text-xl">Workspace Overview</h2>
+              <p className="mt-1 text-sm text-gray-500">Your messaging and customer activity.</p>
+            </div>
+            <span className="flex items-center gap-2 rounded-full bg-green-50 px-3 py-2 text-xs font-medium text-green-700">
+              <Activity className="h-3.5 w-3.5" />
+              Live database data
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard title="Conversations" value={stats.conversations} description="Recent workspace conversations" icon={MessageSquare} color="bg-violet-100 text-violet-600" href="/dashboard/inbox" />
+            <StatCard title="Customers" value={stats.customers} description="Recent workspace contacts" icon={Users} color="bg-blue-100 text-blue-600" href="/dashboard/contacts" />
+            <StatCard title="AI Replies" value={stats.aiReplies} description="AI messages in loaded records" icon={Bot} color="bg-fuchsia-100 text-fuchsia-600" href="/dashboard/automation" />
+            <StatCard title="Open Conversations" value={stats.openConversations} description="Recent conversations marked open" icon={Inbox} color="bg-amber-100 text-amber-600" href="/dashboard/inbox" />
+          </div>
+        </div>
+
+        <div className="mb-8 grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
+          <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b border-gray-100 px-5 py-5 sm:px-6">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">Recent Conversations</h2>
+                <p className="mt-1 text-sm text-gray-500">Latest customer activity.</p>
+              </div>
+              <Link href="/dashboard/inbox" className="flex items-center gap-1 text-sm font-semibold text-violet-600 hover:text-violet-700">
+                View inbox
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            {conversations.length === 0 ? (
+              <EmptyState
+                icon={MessageSquare}
+                title="No conversations yet"
+                description="Connect a messaging channel to start receiving customer conversations in your workspace."
+                href="/dashboard/integrations"
+                action="Connect a channel"
+              />
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {conversations.slice(0, 7).map((conversation) => {
+                  const ChannelIcon = getChannelIcon(conversation.channel);
+                  return (
+                    <Link
+                      key={conversation.id}
+                      href={`/dashboard/inbox?conversation=${conversation.id}`}
+                      className="flex items-center gap-3 px-5 py-4 transition hover:bg-gray-50 sm:px-6"
+                    >
+                      <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                        channelColors[conversation.channel?.toLowerCase()] || "bg-violet-100 text-violet-600"
+                      }`}>
+                        <ChannelIcon className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-gray-900">{getCustomerName(conversation.customer_id)}</p>
+                        <p className="mt-1 truncate text-xs text-gray-500">
+                          {formatChannel(conversation.channel)} · {formatTime(conversation.last_message_at)}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-2">
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                          conversation.status === "open"
+                            ? "bg-green-50 text-green-700"
+                            : conversation.status === "needs_human"
+                              ? "bg-amber-50 text-amber-700"
+                              : "bg-gray-100 text-gray-600"
+                        }`}>
+                          {conversation.status === "needs_human" ? "Needs human" : conversation.status}
+                        </span>
+                        {conversation.human_takeover ? (
+                          <span className="text-[10px] text-amber-600">Human takeover</span>
+                        ) : conversation.ai_enabled ? (
+                          <span className="text-[10px] text-violet-600">AI enabled</span>
+                        ) : null}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">AI Assistant</h2>
+                <p className="mt-1 text-sm text-gray-500">Your workspace AI configuration.</p>
+              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                <Bot className="h-6 w-6" />
+              </div>
+            </div>
+            <div className="mt-6 rounded-2xl bg-gradient-to-br from-violet-50 to-fuchsia-50 p-5">
+              <div className="flex items-center gap-3">
+                <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-violet-600 text-white">
+                  <Bot className="h-6 w-6" />
+                  <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-violet-50 bg-green-400" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-900">{aiSettings?.business_name || "Your AI Assistant"}</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {aiSettings?.ai_mode === "full_auto"
+                      ? "Full auto-reply mode"
+                      : aiSettings?.ai_mode === "suggestions_only"
+                        ? "Suggestions only mode"
+                        : aiSettings?.ai_mode === "outside_hours"
+                          ? "Outside business hours mode"
+                          : "AI settings not configured"}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 flex items-center justify-between rounded-xl border border-white bg-white/80 p-3">
+                <span className="text-xs font-medium text-gray-600">AI settings</span>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  aiSettings ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                }`}>
+                  {aiSettings ? "Configured" : "Not configured"}
+                </span>
+              </div>
+              <Link href="/dashboard/automation" className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700">
+                Configure AI Assistant
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <MessageSquare className="h-4 w-4" />
+                  </div>
+                  <span className="text-sm text-gray-600">Total messages loaded</span>
+                </div>
+                <span className="text-sm font-bold text-gray-900">{stats.totalMessages}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-green-50 text-green-600">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
+                  <span className="text-sm text-gray-600">Active connected channels</span>
+                </div>
+                <span className="text-sm font-bold text-gray-900">{stats.activeChannels}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                    <Headphones className="h-4 w-4" />
+                  </div>
+                  <span className="text-sm text-gray-600">Human agent replies</span>
+                </div>
+                <span className="text-sm font-bold text-gray-900">{stats.humanReplies}</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section className="mb-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">Messaging Channels</h2>
+              <p className="mt-1 text-sm text-gray-500">Channels configured in your workspace.</p>
+            </div>
+            <Link href="/dashboard/integrations" className="flex w-fit items-center gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 transition hover:border-violet-200 hover:text-violet-700">
+              Manage integrations
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+          {channels.length === 0 ? (
+            <EmptyState
+              icon={Plug}
+              title="No messaging channels configured"
+              description="Connect your supported messaging platforms to bring customer conversations into SleepReply AI."
+              href="/dashboard/integrations"
+              action="Explore integrations"
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {channels.map((channel) => {
+                const ChannelIcon = getChannelIcon(channel.channel);
+                const connected = channel.is_connected && channel.is_enabled;
+                return (
+                  <div key={channel.id} className="flex items-center gap-3 rounded-xl border border-gray-100 p-4 transition hover:border-violet-200 hover:bg-violet-50/30">
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                      channelColors[channel.channel?.toLowerCase()] || "bg-violet-100 text-violet-600"
+                    }`}>
+                      <ChannelIcon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-gray-900">{formatChannel(channel.channel)}</p>
+                      <p className="mt-1 truncate text-xs text-gray-500">{channel.account_name || "Messaging account"}</p>
+                    </div>
+                    <span
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${connected ? "bg-green-500" : "bg-gray-300"}`}
+                      title={connected ? "Connected" : "Not active"}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-violet-100 bg-gradient-to-r from-violet-50 via-white to-fuchsia-50 p-5 sm:p-7">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-lg shadow-violet-200">
+                <TrendingUp className="h-6 w-6" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">Ready to improve your customer experience?</h2>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-gray-500">
+                  Teach your assistant about your business, connect messaging channels and configure your automated responses.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/dashboard/knowledge" className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700">
+                Train your AI
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link href="/dashboard/settings" className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+                <Settings className="h-4 w-4" />
+                Settings
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <div className="flex flex-col items-center justify-between gap-3 py-4 sm:flex-row">
+          <p className="text-xs text-gray-400">SleepReply AI · Intelligent customer messaging</p>
+          <Link href="/dashboard/help" className="flex items-center gap-2 text-xs text-gray-500 transition hover:text-violet-600">
+            <CircleHelp className="h-4 w-4" />
+            Help & Support
+          </Link>
+        </div>
+      </div>
+
+      <style jsx global>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(18px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
+    </div>
+  );
 }
