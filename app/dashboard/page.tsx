@@ -102,7 +102,7 @@ const slides = [
     secondary: "Configure your AI",
     secondaryLink: "/dashboard/automation",
     icon: MessageSquare,
-    gradient: "from-[#5b21b6] via-[#6d28d9] to-[#9333ea]",
+    gradient: "from-[#10233f] via-[#174b78] to-[#087f8c]",
     visual: "conversation",
   },
   {
@@ -116,7 +116,7 @@ const slides = [
     secondary: "Train your AI",
     secondaryLink: "/dashboard/knowledge",
     icon: Bot,
-    gradient: "from-[#312e81] via-[#5b21b6] to-[#7c3aed]",
+    gradient: "from-[#172554] via-[#1d4ed8] to-[#0e7490]",
     visual: "automation",
   },
   {
@@ -130,7 +130,7 @@ const slides = [
     secondary: "View conversations",
     secondaryLink: "/dashboard/inbox",
     icon: Plug,
-    gradient: "from-[#4338ca] via-[#6d28d9] to-[#a855f7]",
+    gradient: "from-[#0f172a] via-[#1e40af] to-[#0f766e]",
     visual: "channels",
   },
 ];
@@ -533,7 +533,7 @@ export default function DashboardOverview() {
               </div>
             </div>
 
-            <div className="relative hidden h-[280px] items-center justify-center lg:flex">
+            <div className="relative flex min-h-[250px] items-center justify-center py-8 sm:min-h-[290px] lg:h-[320px]">
               <div className="absolute h-64 w-64 animate-pulse rounded-full border border-white/10 bg-white/5" />
               <div className="absolute h-48 w-48 rounded-full border border-white/20 bg-white/5" />
               <div
@@ -968,7 +968,9 @@ export default function DashboardOverview() {
   .sr-overview-page .bg-gradient-to-br { background-image:linear-gradient(135deg,var(--sr-grad-a,#5b21b6),var(--sr-grad-b,#6d28d9),var(--sr-grad-c,#9333ea)); }
   .sr-overview-page .from-\\[\\#5b21b6\\] { --sr-grad-a:#5b21b6; } .sr-overview-page .via-\\[\\#6d28d9\\] { --sr-grad-b:#6d28d9; } .sr-overview-page .to-\\[\\#9333ea\\] { --sr-grad-c:#9333ea; }
   .sr-overview-page .from-\\[\\#312e81\\] { --sr-grad-a:#312e81; } .sr-overview-page .via-\\[\\#5b21b6\\] { --sr-grad-b:#5b21b6; } .sr-overview-page .to-\\[\\#7c3aed\\] { --sr-grad-c:#7c3aed; }
-  .sr-overview-page .from-\\[\\#4338ca\\] { --sr-grad-a:#4338ca; } .sr-overview-page .via-\\[\\#6d28d9\\] { --sr-grad-b:#6d28d9; } .sr-overview-page .to-\\[\\#a855f7\\] { --sr-grad-c:#a855f7; }
+  .sr-overview-page .from-\\[\\#10233f\\] { --sr-grad-a:#10233f; } .sr-overview-page .via-\\[\\#174b78\\] { --sr-grad-b:#174b78; } .sr-overview-page .to-\\[\\#087f8c\\] { --sr-grad-c:#087f8c; }
+  .sr-overview-page .from-\\[\\#172554\\] { --sr-grad-a:#172554; } .sr-overview-page .via-\\[\\#1d4ed8\\] { --sr-grad-b:#1d4ed8; } .sr-overview-page .to-\\[\\#0e7490\\] { --sr-grad-c:#0e7490; }
+  .sr-overview-page .from-\\[\\#0f172a\\] { --sr-grad-a:#0f172a; } .sr-overview-page .via-\\[\\#1e40af\\] { --sr-grad-b:#1e40af; } .sr-overview-page .to-\\[\\#0f766e\\] { --sr-grad-c:#0f766e; }
   .sr-overview-page .sr-overview-page section { min-width:0; }
   .sr-overview-page .sr-overview-page h1,.sr-overview-page h2,.sr-overview-page h3,.sr-overview-page p { margin-top:0; }
   @keyframes srSpin { to { transform:rotate(360deg); } } @keyframes srPulse { 50% { opacity:.55; } }
@@ -998,7 +1000,22 @@ export default function DashboardOverview() {
     .sr-overview-page h1 { overflow-wrap:anywhere; }
     .sr-overview-page section .absolute.bottom-5 { bottom:14px;left:16px;right:16px; }
   }
-`}</style>
+`}
+  .sr-overview-page { color:#172033; background:#f3f6fb; font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
+  .sr-overview-page > div { max-width:1440px; }
+  .sr-overview-page section { border-radius:26px; }
+  .sr-overview-page h1 { letter-spacing:-.04em; }
+  .sr-overview-page button,.sr-overview-page a { outline-offset:3px; }
+  .sr-overview-page button:focus-visible,.sr-overview-page a:focus-visible { outline:3px solid #38bdf8; }
+  .sr-overview-page .sr-overview-loading { min-height:60vh; }
+  .sr-overview-page .bg-white { box-shadow:0 8px 28px rgba(15,23,42,.045); }
+  .sr-overview-page .rounded-2xl { border-radius:20px; }
+  .sr-overview-page .rounded-xl { border-radius:14px; }
+  .sr-overview-page section.relative.mb-8 { box-shadow:0 22px 55px rgba(15,40,75,.18); }
+  .sr-overview-page section.relative.mb-8:after { content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,rgba(255,255,255,.04),transparent 42%,rgba(255,255,255,.09)); }
+  .sr-overview-page section.relative.mb-8 > .relative { z-index:1; }
+  @media(max-width:639px) { .sr-overview-page section.relative.mb-8 { min-height:610px; } .sr-overview-page section.relative.mb-8 .relative.grid { gap:16px; } }
+</style>
 
     </div>
   );
