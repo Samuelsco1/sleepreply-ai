@@ -177,6 +177,9 @@ export default function IntegrationsPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All channels");
   const [notice, setNotice] = useState("");
+  const [telegramModal, setTelegramModal] = useState(false);
+  const [telegramToken, setTelegramToken] = useState("");
+  const [connectingChannel, setConnectingChannel] = useState("");
 
   const loadChannels = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -241,6 +244,93 @@ export default function IntegrationsPage() {
   useEffect(() => {
     loadChannels();
   }, [loadChannels]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const success = params.get("connected");
+    const connectError = params.get("error");
+
+    if (success) {
+      setNotice(
+        success === "whatsapp"
+          ? "WhatsApp connected successfully."
+          : success === "instagram"
+            ? "Instagram connected successfully."
+            : success === "facebook"
+              ? "Facebook Messenger connected successfully."
+              : "Channel connected successfully."
+      );
+      loadChannels(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    } else if (connectError) {
+      setError(decodeURIComponent(connectError));
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, [loadChannels]);
+
+  const connectChannel = async (channelId: string) => {
+    if (channelId === "whatsapp" || channelId === "instagram" || channelId === "facebook") {
+      window.location.href = `/api/channels/connect/meta?channel=${encodeURIComponent(channelId)}`;
+      return;
+    }
+
+    if (channelId === "telegram") {
+      setTelegramModal(true);
+      return;
+    }
+
+    const channel = CHANNELS.find((item) => item.id === channelId);
+    setNotice(channel?.setupNote || `${channel?.name ?? "This channel"} setup is not available yet.`);
+  };
+
+  const submitTelegramConnection = async () => {
+    const token = telegramToken.trim();
+    if (!token) {
+      setNotice("Enter your Telegram bot token to continue.");
+      return;
+    }
+
+    setConnectingChannel("telegram");
+    setError("");
+    setNotice("");
+
+    try {
+      const connectResponse = await fetch("/api/channels/connect/telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ botToken: token }),
+      });
+      const connectResult = await connectResponse.json().catch(() => ({}));
+
+      if (!connectResponse.ok) {
+        throw new Error(connectResult.error || "Telegram bot connection failed.");
+      }
+
+      const webhookResponse = await fetch("/api/channels/connect/telegram/webhook", {
+        method: "POST",
+      });
+      const webhookResult = await webhookResponse.json().catch(() => ({}));
+
+      setTelegramModal(false);
+      setTelegramToken("");
+      await loadChannels(true);
+
+      if (!webhookResponse.ok) {
+        setNotice(
+          `Telegram bot was connected, but webhook setup failed: ${
+            webhookResult.error || "Please check your public app URL and try webhook setup again."
+          }`
+        );
+      } else {
+        setNotice("Telegram bot connected and webhook registered successfully.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to connect Telegram.");
+    } finally {
+      setConnectingChannel("");
+    }
+  };
+
 
   const getChannelRecord = (channelId: string) => {
     return channels.find(
@@ -947,14 +1037,8 @@ export default function IntegrationsPage() {
                             ? "connect-button"
                             : "setup-button"
                         }
-                        onClick={() => {
-                          setNotice(
-                            channel.available
-                              ? `${channel.name} requires a verified provider OAuth or bot setup flow. This dashboard does not create a fake connection.`
-                              : channel.setupNote ||
-                                  `${channel.name} setup is not available yet.`
-                          );
-                        }}
+                        onClick={() => connectChannel(channel.id)}
+                        disabled={connectingChannel === channel.id}
                       >
                         {channel.available ? "Connect channel" : "Coming soon"}
                       </button>
@@ -963,6 +1047,83 @@ export default function IntegrationsPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {telegramModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="telegram-connect-title"
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 1000,
+              background: "rgba(20, 18, 40, 0.48)",
+              display: "grid",
+              placeItems: "center",
+              padding: 18,
+            }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !connectingChannel) {
+                setTelegramModal(false);
+              }
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 460,
+                background: "#fff",
+                borderRadius: 18,
+                padding: 25,
+                boxShadow: "0 20px 60px rgba(0,0,0,.18)",
+              }}
+            >
+              <h2 id="telegram-connect-title" style={{ margin: "0 0 8px", fontSize: 21 }}>
+                Connect Telegram Bot
+              </h2>
+              <p style={{ color: "#77798e", fontSize: 13, lineHeight: 1.7, marginBottom: 18 }}>
+                Paste your bot token from BotFather. SleepReply AI will validate it and register the webhook securely.
+              </p>
+              <input
+                type="password"
+                autoComplete="off"
+                value={telegramToken}
+                onChange={(event) => setTelegramToken(event.target.value)}
+                placeholder="Telegram bot token"
+                aria-label="Telegram bot token"
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  border: "1px solid #e7e7f0",
+                  borderRadius: 11,
+                  padding: "13px 14px",
+                  fontSize: 14,
+                  outlineColor: "#8c78e8",
+                  marginBottom: 17,
+                }}
+              />
+              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="refresh-button"
+                  disabled={Boolean(connectingChannel)}
+                  onClick={() => setTelegramModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="connect-button"
+                  disabled={Boolean(connectingChannel)}
+                  onClick={submitTelegramConnection}
+                  style={{ opacity: connectingChannel ? 0.65 : 1 }}
+                >
+                  {connectingChannel ? "Connecting..." : "Connect bot"}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
