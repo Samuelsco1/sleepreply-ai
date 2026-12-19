@@ -1,47 +1,30 @@
 import { NextResponse } from "next/server";
-import { getBranding } from "@/lib/installation/branding";
+import { getInstallationConfig } from "@/lib/installation/config";
 
-export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const branding = await getBranding();
-
-    // Return only public branding information.
-    const publicBranding = {
-      companyName: branding.companyName,
-      companyDescription: branding.companyDescription,
-      companyWebsite: branding.companyWebsite,
-      logoUrl: branding.logoUrl,
-      faviconUrl: branding.faviconUrl,
-      primaryColor: branding.primaryColor,
-      secondaryColor: branding.secondaryColor,
-      welcomeMessage: branding.welcomeMessage,
-    };
-
+    const config = await getInstallationConfig();
     return NextResponse.json(
       {
-        success: true,
-        branding: publicBranding,
+        companyName: config.companyName,
+        companyDescription: config.companyDescription,
+        companyWebsite: config.companyWebsite,
+        logoUrl: config.logoUrl,
+        faviconUrl: config.faviconUrl,
+        primaryColor: config.primaryColor,
+        secondaryColor: config.secondaryColor,
+        welcomeMessage: config.welcomeMessage,
+        installationCompleted: config.installationCompleted,
       },
-      {
-        headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate",
-          Pragma: "no-cache",
-          Expires: "0",
-        },
-      }
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
     );
   } catch (error) {
-    console.error("Public branding API error:", error);
-
+    console.error("Branding config retrieval failed:", error);
     return NextResponse.json(
-      {
-        success: false,
-        error: "Unable to load branding configuration.",
-      },
-      { status: 500 }
+      { error: "Branding configuration is unavailable." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }
 }
