@@ -102,6 +102,7 @@ const mainNavigation = [
     items: [
       { label: "Analytics", href: "/dashboard/analytics", icon: "chart" as IconName },
       { label: "Billing & Plans", href: "/dashboard/billing", icon: "card" as IconName },
+      { label: "Team Management", href: "/dashboard/team", icon: "users" as IconName },
       { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
     ],
   },

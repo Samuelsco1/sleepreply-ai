@@ -443,7 +443,7 @@ export default function DashboardOverview() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center">
+      <div className="sr-overview-page sr-overview-loading flex min-h-[70vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
           <p className="text-sm text-gray-500">Preparing your SleepReply dashboard...</p>
@@ -453,7 +453,7 @@ export default function DashboardOverview() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="sr-overview-page min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
