@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./team.css";
 
 type Workspace = {
   id: string;
@@ -363,7 +364,7 @@ export default function TeamPage() {
   }
 
   return (
-    <div className="team-page">
+    <div className="team-page sr-team-page">
       <style jsx>{`
         .team-page {
           min-height: 100vh;

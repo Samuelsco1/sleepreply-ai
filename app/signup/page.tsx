@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ArrowRight, MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useBranding } from "@/lib/installation/use-branding";
 
 export default function SignupPage() {
   const router = useRouter();
+  const { branding, loading: brandingLoading } = useBranding();
+  const companyName = branding.companyName || "SleepReply AI";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -61,36 +64,55 @@ export default function SignupPage() {
       );
       setLoading(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create your account. Please try again.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create your account. Please try again."
+      );
       setLoading(false);
     }
   }
 
+  function BrandLogo({ mobile = false }: { mobile?: boolean }) {
+    return (
+      <Link href="/" className="sr-auth-logo" aria-label={`${companyName} home`}>
+        <div className="sr-auth-logo-icon">
+          {branding.logoUrl ? (
+            <img
+              src={branding.logoUrl}
+              alt={`${companyName} logo`}
+              style={{ width: mobile ? 27 : 28, height: mobile ? 27 : 28, objectFit: "contain" }}
+            />
+          ) : (
+            <MessageSquare size={mobile ? 21 : 22} />
+          )}
+          <span />
+        </div>
+        <span>{companyName}</span>
+      </Link>
+    );
+  }
+
   return (
     <main className="sr-auth-page">
-      <div className="sr-auth-background">
+      <div className="sr-auth-background" aria-hidden="true">
         <div className="sr-auth-glow sr-auth-glow-one" />
         <div className="sr-auth-glow sr-auth-glow-two" />
         <div className="sr-auth-grid" />
       </div>
 
       <div className="sr-auth-container">
-        <div className="sr-auth-left">
-          <Link href="/" className="sr-auth-logo">
-            <div className="sr-auth-logo-icon">
-              <MessageSquare size={22} />
-              <span />
-            </div>
-            <span>
-              SleepReply<span className="sr-auth-logo-ai">AI</span>
-            </span>
-          </Link>
+        <section className="sr-auth-left">
+          <BrandLogo />
 
           <div className="sr-auth-left-content">
             <div className="sr-auth-badge">✦ YOUR BUSINESS. YOUR AI ASSISTANT.</div>
-            <h1>Start smarter.<span> Grow faster.</span></h1>
+            <h1>
+              Start smarter.
+              <span> Grow faster.</span>
+            </h1>
             <p>
-              Create your SleepReply AI workspace and start exploring a smarter
+              Create your {companyName} workspace and start exploring a smarter
               way to manage customer conversations.
             </p>
 
@@ -120,28 +142,23 @@ export default function SignupPage() {
           </div>
 
           <div className="sr-auth-left-footer">
-            © 2026 SleepReply AI. All rights reserved.
+            © {new Date().getFullYear()} {companyName}. All rights reserved.
           </div>
-        </div>
+        </section>
 
-        <div className="sr-auth-right">
+        <section className="sr-auth-right">
           <div className="sr-auth-form-wrapper">
             <div className="sr-auth-mobile-logo">
-              <Link href="/" className="sr-auth-logo">
-                <div className="sr-auth-logo-icon">
-                  <MessageSquare size={21} />
-                  <span />
-                </div>
-                <span>
-                  SleepReply<span className="sr-auth-logo-ai">AI</span>
-                </span>
-              </Link>
+              <BrandLogo mobile />
             </div>
 
             <div className="sr-auth-form-heading">
               <div className="sr-auth-welcome-icon">✦</div>
               <h2>Create your account</h2>
-              <p>Get started with your AI customer assistant today.</p>
+              <p>
+                {branding.welcomeMessage ||
+                  `Get started with your ${companyName} AI customer assistant today.`}
+              </p>
             </div>
 
             <form className="sr-auth-form" onSubmit={handleSignup}>
@@ -195,10 +212,22 @@ export default function SignupPage() {
                 </div>
               </label>
 
-              {error && <div className="sr-auth-error" role="alert">{error}</div>}
-              {notice && <div className="sr-auth-notice" role="status">{notice}</div>}
+              {error && (
+                <div className="sr-auth-error" role="alert">
+                  {error}
+                </div>
+              )}
+              {notice && (
+                <div className="sr-auth-notice" role="status">
+                  {notice}
+                </div>
+              )}
 
-              <button className="sr-auth-submit" type="submit" disabled={loading}>
+              <button
+                className="sr-auth-submit"
+                type="submit"
+                disabled={loading || brandingLoading}
+              >
                 {loading ? "Creating your account..." : "Create free account"}
                 {!loading && <ArrowRight size={17} />}
               </button>
@@ -206,7 +235,9 @@ export default function SignupPage() {
 
             <div className="sr-auth-signup">
               Already have an account?
-              <Link href="/login">Log in <ArrowRight size={14} /></Link>
+              <Link href="/login">
+                Log in <ArrowRight size={14} />
+              </Link>
             </div>
 
             <div className="sr-auth-terms">
@@ -215,7 +246,7 @@ export default function SignupPage() {
               <Link href="/privacy">Privacy Policy</Link>.
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </main>
   );

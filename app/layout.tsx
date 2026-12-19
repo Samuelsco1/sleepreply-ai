@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import BrandingWrapper from "./branding-wrapper";
 import "./globals.css";
+import "./branding.css";
 
 export const metadata: Metadata = {
   title: {
@@ -58,7 +60,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <BrandingWrapper>{children}</BrandingWrapper>
+      </body>
     </html>
   );
 }

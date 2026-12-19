@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./settings.css";
 import {
   Settings,
   User,
@@ -323,7 +324,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="sr-settings-page min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./automation.css";
 
 type AutomationRule = {
   id: string;
@@ -480,7 +481,7 @@ export default function AutomationPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-7 pb-12">
+    <div className="sr-automation-page mx-auto w-full max-w-[1500px] space-y-7 pb-12">
       {(success || error) && (
         <div
           className={cn(

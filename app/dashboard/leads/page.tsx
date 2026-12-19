@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import "./leads.css";
 import {
   Search, Plus, Filter, MoreHorizontal, CalendarDays, MessageSquare, Mail,
   Phone, Clock, TrendingUp, Target, Users, DollarSign, X, Building2,
@@ -337,6 +339,6 @@ export default function LeadsPage() {
   );
 }
 
-function InfoRow({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return <div className="sr-lead-info-row">{icon}<div><span>{label}</span><strong>{value}</strong></div></div>;
 }

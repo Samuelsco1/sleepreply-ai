@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useBranding } from "@/lib/installation/use-branding";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -109,6 +110,9 @@ function Icon({
 
 export default function LoginPage() {
   const router = useRouter();
+  const { branding, loading: brandingLoading } = useBranding();
+  const companyName = branding.companyName || "SleepReply AI";
+
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -176,14 +180,16 @@ export default function LoginPage() {
 
       <div className="sr-auth-container">
         <section className="sr-auth-left">
-          <Link href="/" className="sr-auth-logo" aria-label="SleepReply AI home">
+          <Link href="/" className="sr-auth-logo" aria-label={`${companyName} home`}>
             <div className="sr-auth-logo-icon">
-              <Icon name="message" size={22} />
+              {branding.logoUrl ? (
+                <img src={branding.logoUrl} alt={`${companyName} logo`} style={{ width: 28, height: 28, objectFit: "contain" }} />
+              ) : (
+                <Icon name="message" size={22} />
+              )}
               <span />
             </div>
-            <span>
-              SleepReply<span className="sr-auth-logo-ai">AI</span>
-            </span>
+            <span>{companyName}</span>
           </Link>
 
           <div className="sr-auth-left-content">
@@ -239,7 +245,7 @@ export default function LoginPage() {
               <div className="sr-auth-preview-header">
                 <div className="sr-auth-preview-avatar">AI</div>
                 <div>
-                  <strong>SleepReply Assistant</strong>
+                  <strong>{companyName} Assistant</strong>
                   <span>
                     <i /> Online and ready
                   </span>
@@ -266,14 +272,14 @@ export default function LoginPage() {
           </div>
 
           <div className="sr-auth-left-footer">
-            © 2026 SleepReply AI. All rights reserved.
+            © {new Date().getFullYear()} {companyName}. All rights reserved.
           </div>
         </section>
 
         <section className="sr-auth-right">
           <div className="sr-auth-form-wrapper">
             <div className="sr-auth-mobile-logo">
-              <Link href="/" className="sr-auth-logo" aria-label="SleepReply AI home">
+              <Link href="/" className="sr-auth-logo" aria-label={`${companyName} home`}>
                 <div className="sr-auth-logo-icon">
                   <Icon name="message" size={21} />
                   <span />
@@ -290,8 +296,8 @@ export default function LoginPage() {
               </div>
               <h2>Welcome back</h2>
               <p>
-                Sign in to your SleepReply AI workspace and pick up where you
-                left off.
+                {branding.welcomeMessage ||
+                  `Sign in to your ${companyName} workspace and pick up where you left off.`}
               </p>
             </div>
 
@@ -351,7 +357,7 @@ export default function LoginPage() {
                 </div>
               ) : null}
 
-              <button className="sr-auth-submit" type="submit" disabled={loading}>
+              <button className="sr-auth-submit" type="submit" disabled={loading || brandingLoading}>
                 {loading ? (
                   <>
                     <span className="sr-auth-spinner" />

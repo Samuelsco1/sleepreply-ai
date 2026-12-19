@@ -1,0 +1,208 @@
+/* SleepReply AI — Billing & Plans dashboard styling
+   Add this file at app/dashboard/billing/billing.css
+   The page's existing inline styles remain intact; these are polish and responsive overrides. */
+
+.sr-billing-page {
+  color: #202039;
+  background: #f5f6fb;
+  padding: 30px clamp(14px, 2.6vw, 34px) !important;
+}
+
+.sr-billing-page .shell {
+  max-width: 1420px;
+}
+
+.sr-billing-page .heading {
+  align-items: center;
+  margin-bottom: 26px;
+}
+
+.sr-billing-page .breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: .01em;
+}
+
+.sr-billing-page h1 {
+  font-size: clamp(25px, 2.2vw, 34px);
+  line-height: 1.2;
+  color: #202039;
+}
+
+.sr-billing-page .subtitle {
+  max-width: 620px;
+}
+
+.sr-billing-page .refresh,
+.sr-billing-page .plan-button {
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.sr-billing-page .refresh:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(42, 35, 90, .08);
+}
+
+.sr-billing-page .current-plan,
+.sr-billing-page .plan-card,
+.sr-billing-page .usage-card,
+.sr-billing-page .history-card {
+  box-shadow: 0 5px 24px rgba(35, 31, 75, .045);
+  border-color: #e8e8f2;
+}
+
+.sr-billing-page .current-plan {
+  position: relative;
+  overflow: hidden;
+}
+
+.sr-billing-page .current-plan::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #7457e8;
+}
+
+.sr-billing-page .current-name {
+  color: #24213f;
+}
+
+.sr-billing-page .plan-card {
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.sr-billing-page .plan-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(44, 34, 105, .09);
+}
+
+.sr-billing-page .plan-card.popular {
+  background: linear-gradient(180deg, #fff 0%, #fcfbff 100%);
+}
+
+.sr-billing-page .plan-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(109, 85, 223, .13);
+}
+
+.sr-billing-page .plan-button:focus-visible,
+.sr-billing-page .refresh:focus-visible {
+  outline: 3px solid rgba(109, 85, 223, .25);
+  outline-offset: 2px;
+}
+
+.sr-billing-page .plan-button:disabled {
+  opacity: .75;
+  cursor: default;
+}
+
+.sr-billing-page .usage-card,
+.sr-billing-page .history-card {
+  padding: clamp(18px, 2vw, 27px);
+}
+
+.sr-billing-page .usage-track {
+  background: #eeedf7;
+}
+
+.sr-billing-page .usage-fill {
+  background: linear-gradient(90deg, #7053df, #9a83f4);
+}
+
+.sr-billing-page .usage-fill.usage-warning {
+  background: linear-gradient(90deg, #e2a03a, #f2bd61);
+}
+
+.sr-billing-page .table-wrap {
+  border: 1px solid #ededf5;
+  border-radius: 12px;
+}
+
+.sr-billing-page table {
+  min-width: 580px;
+}
+
+.sr-billing-page th {
+  text-transform: uppercase;
+  letter-spacing: .045em;
+  font-size: 10px;
+}
+
+.sr-billing-page tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.sr-billing-page tbody tr:hover {
+  background: #fbfaff;
+}
+
+.sr-billing-page .support-note {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sr-billing-page .empty {
+  border-radius: 12px;
+  background: #fbfbfe;
+}
+
+@media (max-width: 900px) {
+  .sr-billing-page .plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sr-billing-page .plan-grid .plan-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .sr-billing-page {
+    padding: 20px 12px !important;
+  }
+  .sr-billing-page .heading {
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .sr-billing-page .refresh {
+    width: 100%;
+  }
+  .sr-billing-page .current-plan,
+  .sr-billing-page .plan-card,
+  .sr-billing-page .usage-card,
+  .sr-billing-page .history-card {
+    border-radius: 15px;
+    padding: 19px;
+  }
+  .sr-billing-page .plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .sr-billing-page .plan-grid .plan-card:last-child {
+    grid-column: auto;
+  }
+  .sr-billing-page .plan-price {
+    font-size: 31px;
+  }
+  .sr-billing-page .usage-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .sr-billing-page .section-title {
+    font-size: 18px;
+  }
+  .sr-billing-page .support-note {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-billing-page *,
+  .sr-billing-page *::before,
+  .sr-billing-page *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

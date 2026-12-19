@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./train-ai.css";
 
 type KnowledgeItem = {
   id: string;
@@ -258,7 +259,7 @@ export default function TrainYourAIPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="sr-train-ai min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
         {/* Header */}
         <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">

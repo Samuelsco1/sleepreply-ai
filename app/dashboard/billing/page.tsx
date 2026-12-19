@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./billing.css";
 
 type PlanId = "free" | "premium" | "pro";
 
@@ -321,7 +322,7 @@ export default function BillingPage() {
   };
 
   return (
-    <div className="billing-page">
+    <div className="billing-page sr-billing-page">
       <style jsx>{`
         .billing-page {
           min-height: 100vh;
