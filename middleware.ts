@@ -4,26 +4,28 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const installationCompleted =
-    request.cookies.get("installation_completed")?.value === "true";
-
-  // Allow setup and installation API requests
+  // Allow installation pages and installation APIs.
   if (
     pathname.startsWith("/setup") ||
     pathname.startsWith("/api/installation")
   ) {
-    if (installationCompleted && pathname === "/setup") {
-      return NextResponse.redirect(new URL("/login", request.url));
-    }
-
     return NextResponse.next();
   }
 
-  // Redirect to setup if installation is not completed
-  if (!installationCompleted) {
-    return NextResponse.redirect(new URL("/setup", request.url));
+  // Allow login, signup, password recovery and authentication APIs.
+  if (
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/signup") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/api/auth") ||
+    pathname.startsWith("/api/branding")
+  ) {
+    return NextResponse.next();
   }
 
+  // Middleware does not read Supabase installation configuration.
+  // Server-side page guards and API guards must verify installation.
   return NextResponse.next();
 }
 
