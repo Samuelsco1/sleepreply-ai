@@ -49,9 +49,10 @@ export default function SalesRobotPage() {
       const supabase = createSupabaseBrowserClient();
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) throw new Error("Please sign in to manage sales campaigns.");
-      const { data: workspace, error: wsError } = await supabase.from("workspaces")
-        .select("id").eq("owner_id", user.id).maybeSingle();
+      const { data: workspaces, error: wsError } = await supabase.from("workspaces")
+        .select("id").eq("owner_id", user.id).order("created_at", { ascending: true }).limit(1);
       if (wsError) throw wsError;
+      const workspace = workspaces?.[0];
       if (!workspace) throw new Error("No workspace was found for this account.");
       setWorkspaceId(workspace.id);
 
@@ -88,8 +89,17 @@ export default function SalesRobotPage() {
 
   async function saveCampaign(e: FormEvent) {
     e.preventDefault();
-    if (!workspaceId) return;
+    if (!workspaceId) { setError("Workspace is not ready. Refresh the page and try again."); return; }
     if (!form.name.trim() || !form.message.trim()) { setError("Campaign name and message are required."); return; }
+    if (form.scheduled_at && Number.isNaN(new Date(form.scheduled_at).getTime())) {
+      setError("Enter a valid schedule date and time."); return;
+    }
+    if (form.status === "scheduled" && !form.scheduled_at) {
+      setError("Choose a schedule date and time for a scheduled campaign."); return;
+    }
+    if (form.scheduled_at && new Date(form.scheduled_at).getTime() <= Date.now()) {
+      setError("Choose a future schedule date and time."); return;
+    }
     setSaving(true); setError(""); setNotice("");
     try {
       const supabase = createSupabaseBrowserClient();
@@ -97,12 +107,18 @@ export default function SalesRobotPage() {
         objective: form.objective, audience: form.audience.trim() || null, message: form.message.trim(),
         status: form.status, scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null,
         updated_at: new Date().toISOString() };
-      const result = editing
-        ? await supabase.from("sales_campaigns").update(payload).eq("id", editing.id).eq("workspace_id", workspaceId)
-        : await supabase.from("sales_campaigns").insert(payload);
-      if (result.error) throw result.error;
+      if (editing) {
+        const { data, error: updateError } = await supabase.from("sales_campaigns")
+          .update(payload).eq("id", editing.id).eq("workspace_id", workspaceId).select("id");
+        if (updateError) throw updateError;
+        if (!data?.length) throw new Error("Campaign was not updated. It may have been deleted or access may be restricted.");
+      } else {
+        const { error: insertError } = await supabase.from("sales_campaigns").insert(payload);
+        if (insertError) throw insertError;
+      }
+      setShowForm(false);
+      await loadCampaigns();
       setNotice(editing ? "Campaign updated." : "Campaign draft created.");
-      setShowForm(false); await loadCampaigns();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to save campaign. Check your sales_campaigns schema.");
     } finally { setSaving(false); }
@@ -112,10 +128,12 @@ export default function SalesRobotPage() {
     setSaving(true); setError(""); setNotice("");
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error: updateError } = await supabase.from("sales_campaigns")
-        .update({ status, updated_at: new Date().toISOString() }).eq("id", c.id).eq("workspace_id", workspaceId);
+      const { data, error: updateError } = await supabase.from("sales_campaigns")
+        .update({ status, updated_at: new Date().toISOString() }).eq("id", c.id).eq("workspace_id", workspaceId).select("id");
       if (updateError) throw updateError;
-      setNotice(`Campaign status changed to ${status}.`); await loadCampaigns();
+      if (!data?.length) throw new Error("Campaign status was not changed. It may have been deleted or access may be restricted.");
+      await loadCampaigns();
+      setNotice(`Campaign status changed to ${status}.`);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to update campaign status."); }
     finally { setSaving(false); }
   }
@@ -125,10 +143,12 @@ export default function SalesRobotPage() {
     setSaving(true); setError(""); setNotice("");
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error: deleteError } = await supabase.from("sales_campaigns")
-        .delete().eq("id", c.id).eq("workspace_id", workspaceId);
+      const { data, error: deleteError } = await supabase.from("sales_campaigns")
+        .delete().eq("id", c.id).eq("workspace_id", workspaceId).select("id");
       if (deleteError) throw deleteError;
-      setNotice("Campaign deleted."); await loadCampaigns();
+      if (!data?.length) throw new Error("Campaign was not deleted. It may already be gone or access may be restricted.");
+      await loadCampaigns();
+      setNotice("Campaign deleted.");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to delete campaign."); }
     finally { setSaving(false); }
   }
@@ -139,7 +159,7 @@ export default function SalesRobotPage() {
         <div className="sr-sales-robot-breadcrumb">Dashboard <span>/ Ads &amp; Sales Robot</span></div>
         <h1>Ads &amp; Sales Robot</h1>
         <p>Plan customer campaigns and sales follow-ups across your connected messaging channels.</p>
-      </div><button className="sr-sales-robot-primary" onClick={openCreate}>＋ Create campaign</button></header>
+      </div><button className="sr-sales-robot-primary" onClick={openCreate} disabled={loading || saving}>＋ Create campaign</button></header>
 
       {error && <div className="sr-sales-robot-alert error">{error}</div>}
       {notice && <div className="sr-sales-robot-alert success">{notice}</div>}
@@ -172,8 +192,8 @@ export default function SalesRobotPage() {
         <div><b>03</b><strong>Review and activate</strong><p>Check message content, channel consent and delivery requirements before launching.</p></div>
       </div><p className="sr-sales-robot-disclaimer">Campaigns are saved as workspace records. This page does not itself purchase ads, send bulk messages or run scheduled delivery.</p></section>
 
-      {showForm && <div className="sr-sales-robot-overlay" onClick={() => setShowForm(false)}><form className="sr-sales-robot-modal" onClick={(e) => e.stopPropagation()} onSubmit={saveCampaign}>
-        <div className="sr-sales-robot-modal-head"><div><h2>{editing ? "Edit campaign" : "Create campaign"}</h2><p>Save a campaign plan for your team to review.</p></div><button type="button" onClick={() => setShowForm(false)}>×</button></div>
+      {showForm && <div className="sr-sales-robot-overlay" onClick={() => !saving && setShowForm(false)}><form className="sr-sales-robot-modal" onClick={(e) => e.stopPropagation()} onSubmit={saveCampaign}>
+        <div className="sr-sales-robot-modal-head"><div><h2>{editing ? "Edit campaign" : "Create campaign"}</h2><p>Save a campaign plan for your team to review.</p></div><button type="button" onClick={() => !saving && setShowForm(false)} disabled={saving} aria-label="Close campaign form">×</button></div>
         <label>Campaign name *</label><input required value={form.name} onChange={(e) => setForm({...form,name:e.target.value})} placeholder="e.g. Holiday customer offer"/>
         <label>Channel</label><select value={form.channel} onChange={(e) => setForm({...form,channel:e.target.value})}>{CHANNELS.map((c) => <option key={c}>{c}</option>)}</select>
         <label>Objective</label><select value={form.objective} onChange={(e) => setForm({...form,objective:e.target.value})}>{OBJECTIVES.map((o) => <option key={o}>{o}</option>)}</select>
@@ -181,7 +201,7 @@ export default function SalesRobotPage() {
         <label>Message *</label><textarea required rows={5} value={form.message} onChange={(e) => setForm({...form,message:e.target.value})} placeholder="Draft your campaign message…"/>
         <label>Status</label><select value={form.status} onChange={(e) => setForm({...form,status:e.target.value as Campaign["status"]})}>{["draft","scheduled","active","paused","completed"].map((s) => <option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}</select>
         <label>Schedule date (optional)</label><input type="datetime-local" value={form.scheduled_at} onChange={(e) => setForm({...form,scheduled_at:e.target.value})}/>
-        <div className="sr-sales-robot-modal-actions"><button type="button" onClick={() => setShowForm(false)}>Cancel</button><button type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Create draft"}</button></div>
+        <div className="sr-sales-robot-modal-actions"><button type="button" onClick={() => !saving && setShowForm(false)} disabled={saving}>Cancel</button><button type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Create draft"}</button></div>
       </form></div>}
     </main>
   );

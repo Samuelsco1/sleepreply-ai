@@ -1,57 +1,82 @@
 import type { Metadata } from "next";
-import BrandingWrapper from "./branding-wrapper";
 import "./globals.css";
-import "./branding.css";
 
-export const metadata: Metadata = {
-  title: {
-    default: "SleepReply AI | Smarter Customer Conversations",
-    template: "%s | SleepReply AI",
-  },
+import BrandingWrapper from "./branding-wrapper";
+import { getBranding } from "@/lib/installation/branding";
 
-  description:
-    "Turn every customer conversation into an opportunity. SleepReply AI helps businesses respond faster, understand customers better, and automate customer support.",
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await getBranding();
 
-  keywords: [
-    "SleepReply AI",
-    "AI customer support",
-    "AI reply assistant",
-    "customer service automation",
-    "shared inbox",
-    "business messaging",
-    "AI sales assistant",
-    "customer conversation management",
-  ],
+  const companyName =
+    branding.companyName?.trim() || "SleepReply AI";
 
-  applicationName: "SleepReply AI",
+  const companyDescription =
+    branding.companyDescription?.trim() ||
+    "AI Sales and Customer Automation";
 
-  openGraph: {
-    title: "SleepReply AI | Smarter Customer Conversations",
-    description:
-      "Respond faster, convert more customers, and automate customer conversations with SleepReply AI.",
-    siteName: "SleepReply AI",
-    type: "website",
-  },
+  const companyWebsite =
+    branding.companyWebsite?.trim() || undefined;
 
-  twitter: {
-    card: "summary_large_image",
-    title: "SleepReply AI | Smarter Customer Conversations",
-    description:
-      "Your AI-powered customer reply assistant. Turn conversations into conversions.",
-  },
+  const logoUrl =
+    branding.logoUrl?.trim() || undefined;
 
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+  return {
+    title: {
+      default: companyName,
+      template: `%s | ${companyName}`,
+    },
 
-export const viewport = {
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 5,
-  themeColor: "#7257f5",
-};
+    description: companyDescription,
+
+    applicationName: companyName,
+
+    keywords: [
+      companyName,
+      "AI automation",
+      "customer support",
+      "sales automation",
+      "business messaging",
+      "AI assistant",
+    ],
+
+    metadataBase: companyWebsite
+      ? new URL(companyWebsite)
+      : undefined,
+
+    openGraph: {
+      title: companyName,
+      description: companyDescription,
+      siteName: companyName,
+      type: "website",
+      images: logoUrl ? [logoUrl] : undefined,
+    },
+
+    twitter: {
+      card: "summary_large_image",
+      title: companyName,
+      description: companyDescription,
+      images: logoUrl ? [logoUrl] : undefined,
+    },
+
+    icons: branding.faviconUrl
+      ? {
+          icon: branding.faviconUrl,
+          shortcut: branding.faviconUrl,
+          apple: branding.faviconUrl,
+        }
+      : undefined,
+  };
+}
+
+export async function generateViewport() {
+  const branding = await getBranding();
+
+  return {
+    themeColor: branding.primaryColor || "#7054F6",
+    width: "device-width" as const,
+    initialScale: 1,
+  };
+}
 
 export default function RootLayout({
   children,
@@ -61,7 +86,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <BrandingWrapper>{children}</BrandingWrapper>
+        <BrandingWrapper>
+          {children}
+        </BrandingWrapper>
       </body>
     </html>
   );

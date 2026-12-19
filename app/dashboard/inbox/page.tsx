@@ -125,303 +125,14 @@ type Conversation = {
   sentiment: "positive" | "neutral" | "negative";
 };
 
-/* -------------------------------------------------------
-   DEMO DATA
-------------------------------------------------------- */
-
-const initialConversations: Conversation[] = [
-  {
-    id: "1",
-    name: "Sarah Mitchell",
-    email: "sarah.mitchell@gmail.com",
-    avatar: "SM",
-    color: "#E8D9FF",
-    channel: "whatsapp",
-    subject: "Order delivery inquiry",
-    lastMessage: "Thank you so much! Looking forward to it 😊",
-    time: "2m",
-    unread: 2,
-    status: "open",
-    location: "New York, USA",
-    customerSince: "Jan 2025",
-    orders: 8,
-    spent: "$1,240",
-    sentiment: "positive",
-    tags: ["VIP", "Returning customer"],
-    messages: [
-      {
-        id: "m1",
-        text: "Hi there! I placed an order yesterday and wanted to check when it might arrive.",
-        sender: "customer",
-        time: "10:42 AM",
-      },
-      {
-        id: "m2",
-        text: "Hey Sarah! 👋 Thanks for reaching out. I'd be happy to check that for you.",
-        sender: "agent",
-        time: "10:43 AM",
-        status: "read",
-      },
-      {
-        id: "m3",
-        text: "Your order #SP-2849 has been packed and is currently with our delivery partner. It's expected to arrive tomorrow by 5 PM.",
-        sender: "agent",
-        time: "10:44 AM",
-        status: "read",
-      },
-      {
-        id: "m4",
-        text: "Oh that's wonderful! Can I get a tracking link?",
-        sender: "customer",
-        time: "10:46 AM",
-      },
-      {
-        id: "m5",
-        text: "Absolutely! Here's your tracking link: tracking.sleepreply.demo/SP-2849",
-        sender: "agent",
-        time: "10:47 AM",
-        status: "read",
-      },
-      {
-        id: "m6",
-        text: "Thank you so much! Looking forward to it 😊",
-        sender: "customer",
-        time: "10:49 AM",
-      },
-    ],
-  },
-  {
-    id: "2",
-    name: "James Cooper",
-    email: "james.cooper@outlook.com",
-    avatar: "JC",
-    color: "#D6F5E8",
-    channel: "instagram",
-    subject: "Product availability",
-    lastMessage: "Do you have this in navy blue?",
-    time: "8m",
-    unread: 1,
-    status: "open",
-    location: "London, UK",
-    customerSince: "Mar 2026",
-    orders: 3,
-    spent: "$460",
-    sentiment: "neutral",
-    tags: ["Product inquiry"],
-    messages: [
-      {
-        id: "m1",
-        text: "Hey! I saw your new collection on Instagram.",
-        sender: "customer",
-        time: "10:31 AM",
-      },
-      {
-        id: "m2",
-        text: "Hey James! Thanks for checking out our collection. What caught your eye?",
-        sender: "agent",
-        time: "10:32 AM",
-        status: "read",
-      },
-      {
-        id: "m3",
-        text: "Do you have this in navy blue?",
-        sender: "customer",
-        time: "10:35 AM",
-      },
-    ],
-  },
-  {
-    id: "3",
-    name: "Emily Parker",
-    email: "emily.parker@yahoo.com",
-    avatar: "EP",
-    color: "#FFE5D5",
-    channel: "email",
-    subject: "Refund request",
-    lastMessage: "I appreciate your help with this.",
-    time: "15m",
-    unread: 0,
-    status: "pending",
-    location: "Toronto, Canada",
-    customerSince: "Nov 2025",
-    orders: 5,
-    spent: "$820",
-    sentiment: "negative",
-    tags: ["Refund", "Priority"],
-    messages: [
-      {
-        id: "m1",
-        text: "Hello, I'd like to request a refund for my recent purchase.",
-        sender: "customer",
-        time: "10:10 AM",
-      },
-      {
-        id: "m2",
-        text: "Hi Emily, I'm sorry to hear that. Could you share your order number so I can look into this?",
-        sender: "agent",
-        time: "10:12 AM",
-        status: "read",
-      },
-      {
-        id: "m3",
-        text: "It's order #SP-2711. The item arrived damaged.",
-        sender: "customer",
-        time: "10:14 AM",
-      },
-      {
-        id: "m4",
-        text: "I appreciate your help with this.",
-        sender: "customer",
-        time: "10:15 AM",
-      },
-    ],
-  },
-  {
-    id: "4",
-    name: "Daniel Brooks",
-    email: "daniel.brooks@gmail.com",
-    avatar: "DB",
-    color: "#DDEBFF",
-    channel: "whatsapp",
-    subject: "Subscription question",
-    lastMessage: "Sounds perfect, let's do it!",
-    time: "32m",
-    unread: 0,
-    status: "open",
-    location: "Austin, USA",
-    customerSince: "Jun 2026",
-    orders: 2,
-    spent: "$189",
-    sentiment: "positive",
-    tags: ["Sales opportunity"],
-    messages: [
-      {
-        id: "m1",
-        text: "Hi, I'm interested in your monthly subscription.",
-        sender: "customer",
-        time: "9:52 AM",
-      },
-      {
-        id: "m2",
-        text: "Great to hear, Daniel! Our monthly plan is $29 and includes exclusive offers and free shipping.",
-        sender: "agent",
-        time: "9:55 AM",
-        status: "read",
-      },
-      {
-        id: "m3",
-        text: "Sounds perfect, let's do it!",
-        sender: "customer",
-        time: "10:01 AM",
-      },
-    ],
-  },
-  {
-    id: "5",
-    name: "Olivia Bennett",
-    email: "olivia.bennett@gmail.com",
-    avatar: "OB",
-    color: "#FCE2ED",
-    channel: "website",
-    subject: "Product recommendation",
-    lastMessage: "Which one would you recommend?",
-    time: "1h",
-    unread: 0,
-    status: "open",
-    location: "Sydney, Australia",
-    customerSince: "Aug 2026",
-    orders: 1,
-    spent: "$120",
-    sentiment: "neutral",
-    tags: ["New customer"],
-    messages: [
-      {
-        id: "m1",
-        text: "I'm looking for a gift for my sister.",
-        sender: "customer",
-        time: "9:00 AM",
-      },
-      {
-        id: "m2",
-        text: "That's lovely! I'd be happy to help you find something special.",
-        sender: "agent",
-        time: "9:01 AM",
-        status: "read",
-      },
-      {
-        id: "m3",
-        text: "Which one would you recommend?",
-        sender: "customer",
-        time: "9:05 AM",
-      },
-    ],
-  },
-  {
-    id: "6",
-    name: "Michael Foster",
-    email: "michael.foster@icloud.com",
-    avatar: "MF",
-    color: "#E3E8FF",
-    channel: "instagram",
-    subject: "Shipping to Europe",
-    lastMessage: "Awesome, thanks for confirming!",
-    time: "2h",
-    unread: 0,
-    status: "resolved",
-    location: "Berlin, Germany",
-    customerSince: "Feb 2026",
-    orders: 4,
-    spent: "$650",
-    sentiment: "positive",
-    tags: ["International"],
-    messages: [
-      {
-        id: "m1",
-        text: "Do you ship to Germany?",
-        sender: "customer",
-        time: "Yesterday",
-      },
-      {
-        id: "m2",
-        text: "Yes! We ship internationally to Germany. Delivery usually takes 5–7 business days.",
-        sender: "agent",
-        time: "Yesterday",
-        status: "read",
-      },
-      {
-        id: "m3",
-        text: "Awesome, thanks for confirming!",
-        sender: "customer",
-        time: "Yesterday",
-      },
-    ],
-  },
-];
-
 const channelDetails: Record<
   Channel,
-  { label: string; icon: React.ElementType; color: string }
+  { label: string; icon: React.ComponentType<IconProps>; color: string }
 > = {
-  whatsapp: {
-    label: "WhatsApp",
-    icon: MessageCircle,
-    color: "#25D366",
-  },
-  instagram: {
-    label: "Instagram",
-    icon: Instagram,
-    color: "#E4405F",
-  },
-  email: {
-    label: "Email",
-    icon: Mail,
-    color: "#EA4335",
-  },
-  website: {
-    label: "Website",
-    icon: Globe,
-    color: "#6366F1",
-  },
+  whatsapp: { label: "WhatsApp", icon: MessageCircle, color: "#25D366" },
+  instagram: { label: "Instagram", icon: Instagram, color: "#E1306C" },
+  email: { label: "Email", icon: Mail, color: "#3B82F6" },
+  website: { label: "Website", icon: Globe, color: "#6366F1" },
 };
 
 /* -------------------------------------------------------
@@ -483,10 +194,11 @@ export default function InboxPage() {
       };
     });
     setConversations(mapped);
-    if (mapped.length && !mapped.some((conversation) => conversation.id === selectedId)) {
-      setSelectedId(mapped[0].id);
-    }
-    if (!mapped.length) setSelectedId("");
+    setSelectedId((currentId) =>
+      mapped.length && mapped.some((conversation) => conversation.id === currentId)
+        ? currentId
+        : mapped[0]?.id || ""
+    );
   }, [liveInbox]);
   // Load the full persisted message history whenever the selected conversation changes.
   // The conversation list API only supplies the latest-message preview.
@@ -632,9 +344,9 @@ export default function InboxPage() {
     const messageText = draft.trim();
     if (!messageText || !selectedConversation) return;
 
-    // Demo conversations use non-UUID IDs and are not database records.
+    // Only UUID-backed conversation records are supported by the current API.
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedId)) {
-      notify("Select a real Supabase conversation before saving a reply.");
+      notify("This conversation does not have a valid database ID.");
       return;
     }
 
@@ -697,7 +409,7 @@ export default function InboxPage() {
       )
     );
 
-    notify("Conversation marked as resolved");
+    notify("Marked resolved in this view. Database status update is not connected yet.");
   }
 
   function reopenConversation() {
@@ -709,13 +421,12 @@ export default function InboxPage() {
       )
     );
 
-    notify("Conversation reopened");
+    notify("Reopened in this view. Database status update is not connected yet.");
   }
 
   async function generateAiReply() {
     if (!selectedConversation) return;
 
-    // This inbox currently uses sample conversations (IDs "1" through "6").
     // The AI API only accepts conversation records saved in Supabase.
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedConversation.id)) {
       notify("This is a demo conversation. Connect the inbox to Supabase conversations to use live AI.");
@@ -824,7 +535,7 @@ export default function InboxPage() {
         <div className="sr-inbox-header-actions">
           <div className="sr-live-indicator">
             <span />
-            All systems operational
+            Inbox connected
           </div>
 
           <button
@@ -1044,14 +755,16 @@ export default function InboxPage() {
           <div className="sr-inbox-list-footer">
             <span>
               <span className="sr-footer-online-dot" />
-              Your inbox is up to date
+              Live inbox conversations
             </span>
 
             <button
-              onClick={() => notify("Inbox refreshed")}
+              onClick={() => void refreshInbox()}
+              disabled={inboxLoading}
               aria-label="Refresh inbox"
+              title={inboxLoading ? "Refreshing inbox…" : "Refresh inbox"}
             >
-              <RefreshCw size={15} />
+              <RefreshCw size={15} className={inboxLoading ? "sr-spin" : ""} />
             </button>
           </div>
         </aside>

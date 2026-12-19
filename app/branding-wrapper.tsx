@@ -1,35 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import BrandingProvider from "./branding-provider";
-import BrandingHead from "./branding-head";
+import { useEffect, useState, type ReactNode } from "react";
 
-interface BrandingConfig {
-  companyName: string;
-  logoUrl: string;
-  faviconUrl: string;
-  primaryColor: string;
-  secondaryColor: string;
+import BrandingProvider from "@/app/branding-provider";
+import BrandingHead from "@/app/branding-head";
+
+import {
+  DEFAULT_BRANDING,
+  type InstallationBranding,
+} from "@/lib/installation/branding-types";
+
+interface BrandingApiResponse {
+  success: boolean;
+  branding?: Partial<InstallationBranding>;
+  installationCompleted?: boolean;
+  error?: string;
 }
 
-const DEFAULT_BRANDING: BrandingConfig = {
-  companyName: "SleepReply AI",
-  logoUrl: "",
-  faviconUrl: "",
-  primaryColor: "#7054F6",
-  secondaryColor: "#5B3EE4",
-};
+interface BrandingWrapperProps {
+  children: ReactNode;
+}
 
 export default function BrandingWrapper({
   children,
-}: {
-  children: React.ReactNode;
-}) {
+}: BrandingWrapperProps) {
   const [branding, setBranding] =
-    useState<BrandingConfig>(DEFAULT_BRANDING);
+    useState<InstallationBranding>(DEFAULT_BRANDING);
+
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let isMounted = true;
+    let active = true;
 
     async function loadBranding() {
       try {
@@ -38,48 +39,80 @@ export default function BrandingWrapper({
         });
 
         if (!response.ok) {
-          throw new Error("Failed to load branding.");
+          throw new Error(
+            `Branding request failed with status ${response.status}`
+          );
         }
 
-        const data = await response.json();
+        const result: BrandingApiResponse =
+          await response.json();
 
-        if (data.success && data.branding && isMounted) {
-          setBranding({
-            companyName:
-              data.branding.companyName || DEFAULT_BRANDING.companyName,
-
-            logoUrl:
-              data.branding.logoUrl || DEFAULT_BRANDING.logoUrl,
-
-            faviconUrl:
-              data.branding.faviconUrl || DEFAULT_BRANDING.faviconUrl,
-
-            primaryColor:
-              data.branding.primaryColor ||
-              DEFAULT_BRANDING.primaryColor,
-
-            secondaryColor:
-              data.branding.secondaryColor ||
-              DEFAULT_BRANDING.secondaryColor,
-          });
+        if (!result.success || !result.branding) {
+          throw new Error(
+            result.error ||
+              "Branding configuration was not returned."
+          );
         }
+
+        if (!active) return;
+
+        const data = result.branding;
+
+        setBranding({
+          companyName:
+            data.companyName?.trim() ||
+            DEFAULT_BRANDING.companyName,
+
+          companyDescription:
+            data.companyDescription?.trim() ||
+            DEFAULT_BRANDING.companyDescription,
+
+          companyWebsite:
+            data.companyWebsite ||
+            DEFAULT_BRANDING.companyWebsite,
+
+          logoUrl:
+            data.logoUrl ||
+            DEFAULT_BRANDING.logoUrl,
+
+          faviconUrl:
+            data.faviconUrl ||
+            DEFAULT_BRANDING.faviconUrl,
+
+          primaryColor:
+            data.primaryColor ||
+            DEFAULT_BRANDING.primaryColor,
+
+          secondaryColor:
+            data.secondaryColor ||
+            DEFAULT_BRANDING.secondaryColor,
+
+          welcomeMessage:
+            data.welcomeMessage ||
+            DEFAULT_BRANDING.welcomeMessage,
+
+          adminEmail:
+            data.adminEmail ||
+            DEFAULT_BRANDING.adminEmail,
+        });
       } catch (error) {
-        console.error("Failed to load application branding:", error);
+        console.error("Branding load failed:", error);
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
     loadBranding();
 
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, []);
 
   return (
-    <BrandingProvider
-      primaryColor={branding.primaryColor}
-      secondaryColor={branding.secondaryColor}
-    >
+    <BrandingProvider branding={branding} loading={loading}>
       <BrandingHead />
       {children}
     </BrandingProvider>

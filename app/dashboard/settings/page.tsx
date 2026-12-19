@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./settings.css";
+import { useBranding } from "@/lib/installation/use-branding";
 import {
   Settings,
   User,
@@ -59,6 +60,34 @@ const brandVoices = [
 
 export default function SettingsPage() {
   const supabase = createSupabaseBrowserClient();
+  const branding = useBranding();
+  // Support both flat and nested branding context shapes without assuming
+  // optional properties exist on BrandingContextValue.
+  const brandingValues = branding as unknown as {
+    companyName?: string;
+    primaryColor?: string;
+    secondaryColor?: string;
+    branding?: {
+      companyName?: string;
+      primaryColor?: string;
+      secondaryColor?: string;
+    };
+  };
+
+  const brandName =
+    brandingValues?.branding?.companyName ||
+    brandingValues?.companyName ||
+    "Your Business";
+
+  const brandPrimary =
+    brandingValues?.branding?.primaryColor ||
+    brandingValues?.primaryColor ||
+    "#7c3aed";
+
+  const brandSecondary =
+    brandingValues?.branding?.secondaryColor ||
+    brandingValues?.secondaryColor ||
+    "#4f46e5";
 
   const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -316,7 +345,7 @@ export default function SettingsPage() {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
+          <Loader2 className="h-8 w-8 animate-spin text-[var(--brand-primary)]" />
           <p className="text-sm text-gray-500">Loading your settings...</p>
         </div>
       </div>
@@ -324,12 +353,12 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="sr-settings-page min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="sr-settings-page min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8" style={{ "--brand-primary": brandPrimary, "--brand-secondary": brandSecondary } as React.CSSProperties}>
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-sm text-violet-600">
+            <div className="mb-2 flex items-center gap-2 text-sm text-[var(--brand-primary)]">
               <Settings className="h-4 w-4" />
               <span>Account management</span>
             </div>
@@ -344,7 +373,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-primary)_12%,white)] text-[var(--brand-primary)]">
               <User className="h-5 w-5" />
             </div>
 
@@ -393,7 +422,7 @@ export default function SettingsPage() {
               <a
                 key={item.target}
                 href={`#${item.target}`}
-                className="mb-1 flex items-center justify-between rounded-xl px-3 py-3 text-sm font-medium text-gray-600 transition hover:bg-violet-50 hover:text-violet-700"
+                className="mb-1 flex items-center justify-between rounded-xl px-3 py-3 text-sm font-medium text-gray-600 transition hover:bg-[color-mix(in_srgb,var(--brand-primary)_8%,white)] hover:text-[var(--brand-primary)]"
               >
                 <span className="flex items-center gap-3">
                   <item.icon className="h-4 w-4" />
@@ -413,7 +442,7 @@ export default function SettingsPage() {
               className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
             >
               <div className="mb-6 flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-primary)_12%,white)] text-[var(--brand-primary)]">
                   <User className="h-6 w-6" />
                 </div>
 
@@ -439,7 +468,7 @@ export default function SettingsPage() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Your full name"
-                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                   />
                 </div>
 
@@ -469,7 +498,7 @@ export default function SettingsPage() {
                 <button
                   onClick={saveProfile}
                   disabled={savingProfile}
-                  className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60"
+                  className="flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-secondary)] disabled:opacity-60"
                 >
                   {savingProfile ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -488,7 +517,7 @@ export default function SettingsPage() {
               className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
             >
               <div className="mb-6 flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-primary)_12%,white)] text-[var(--brand-primary)]">
                   <Building2 className="h-6 w-6" />
                 </div>
 
@@ -498,7 +527,7 @@ export default function SettingsPage() {
                   </h2>
 
                   <p className="mt-1 text-sm text-gray-500">
-                    Configure your SleepReply AI workspace and business identity.
+                    Configure your workspace and business identity.
                   </p>
                 </div>
               </div>
@@ -513,11 +542,11 @@ export default function SettingsPage() {
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
                   placeholder="My business workspace"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                 />
 
                 <p className="mt-2 text-xs text-gray-400">
-                  This name identifies your workspace within SleepReply AI.
+                  This name identifies your workspace in your business account.
                 </p>
               </div>
 
@@ -525,7 +554,7 @@ export default function SettingsPage() {
                 <button
                   onClick={saveWorkspace}
                   disabled={savingWorkspace || !workspace}
-                  className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60"
+                  className="flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-secondary)] disabled:opacity-60"
                 >
                   {savingWorkspace ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -551,7 +580,7 @@ export default function SettingsPage() {
                 <div>
                   <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
                     AI preferences
-                    <Sparkles className="h-4 w-4 text-violet-500" />
+                    <Sparkles className="h-4 w-4 text-[var(--brand-primary)]" />
                   </h2>
 
                   <p className="mt-1 text-sm text-gray-500">
@@ -576,7 +605,7 @@ export default function SettingsPage() {
                       })
                     }
                     placeholder="Enter your business name"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                   />
                 </div>
 
@@ -595,7 +624,7 @@ export default function SettingsPage() {
                       })
                     }
                     placeholder="Describe your business, products, services and customers..."
-                    className="w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    className="w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                   />
                 </div>
 
@@ -612,7 +641,7 @@ export default function SettingsPage() {
                         brand_voice: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                   >
                     {brandVoices.map((voice) => (
                       <option key={voice} value={voice}>
@@ -637,7 +666,7 @@ export default function SettingsPage() {
                       })
                     }
                     placeholder="Tell your AI how to respond, what to avoid, when to escalate, and how to represent your business..."
-                    className="w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    className="w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                   />
 
                   <p className="mt-2 text-xs text-gray-400">
@@ -676,7 +705,7 @@ export default function SettingsPage() {
                         key={mode.value}
                         className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
                           aiSettings.ai_mode === mode.value
-                            ? "border-violet-400 bg-violet-50"
+                            ? "border-[var(--brand-primary)] bg-[color-mix(in_srgb,var(--brand-primary)_8%,white)]"
                             : "border-gray-200 hover:border-gray-300"
                         }`}
                       >
@@ -691,7 +720,7 @@ export default function SettingsPage() {
                               ai_mode: mode.value as AISettings["ai_mode"],
                             })
                           }
-                          className="mt-1 accent-violet-600"
+                          className="mt-1 accent-[var(--brand-primary)]"
                         />
 
                         <div>
@@ -713,7 +742,7 @@ export default function SettingsPage() {
                 <button
                   onClick={saveAISettings}
                   disabled={savingAI || !workspace}
-                  className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60"
+                  className="flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-secondary)] disabled:opacity-60"
                 >
                   {savingAI ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -795,7 +824,7 @@ export default function SettingsPage() {
                       onClick={() => toggleNotification(item.key)}
                       className={`relative h-6 w-11 shrink-0 rounded-full transition ${
                         notifications[item.key]
-                          ? "bg-violet-600"
+                          ? "bg-[var(--brand-primary)]"
                           : "bg-gray-300"
                       }`}
                     >
@@ -869,7 +898,7 @@ export default function SettingsPage() {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="At least 8 characters"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-12 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                      className="w-full rounded-xl border border-gray-200 px-4 py-3 pr-12 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                     />
 
                     <button
@@ -896,7 +925,7 @@ export default function SettingsPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm your new password"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-violet-500 focus:ring-4 focus:ring-violet-100"
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-[var(--brand-primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--brand-primary)_12%,white)]"
                   />
                 </div>
               </div>
@@ -921,8 +950,8 @@ export default function SettingsPage() {
             {/* Footer */}
             <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-4 sm:flex-row">
               <div className="flex items-center gap-2 text-sm text-gray-500">
-                <Sparkles className="h-4 w-4 text-violet-500" />
-                SleepReply AI Account Center
+                <Sparkles className="h-4 w-4 text-[var(--brand-primary)]" />
+                {brandName} Account Center
               </div>
 
               <p className="text-xs text-gray-400">

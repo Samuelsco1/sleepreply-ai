@@ -71,7 +71,12 @@ export default function AIAgentPage() {
         description: data?.description || "",
         voice: data?.voice || defaults.voice,
         instructions: data?.instructions || "",
-        mode: data?.mode || defaults.mode,
+        mode:
+          data?.mode === "full_auto" ||
+          data?.mode === "suggestions_only" ||
+          data?.mode === "outside_hours"
+            ? data.mode
+            : defaults.mode,
       });
     } catch (e) {
       setError(
@@ -88,18 +93,23 @@ export default function AIAgentPage() {
     void loadSettings();
   }, [loadSettings]);
 
-  function update<K extends keyof AgentSettings>(
-    key: K,
-    value: AgentSettings[K]
-  ) {
-    setSettings((current) => ({
-      ...current,
-      [key]: value,
-    }));
-  }
+  const update = useCallback(
+    <K extends keyof AgentSettings>(key: K, value: AgentSettings[K]) => {
+      setSettings((current) => ({
+        ...current,
+        [key]: value,
+      }));
+    },
+    []
+  );
 
   async function saveSettings() {
-    if (!workspaceId) return;
+    if (!workspaceId || loading || saving) return;
+
+    if (!settings.business_name.trim()) {
+      setError("Please enter a business or agent name.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -156,6 +166,7 @@ export default function AIAgentPage() {
         </div>
 
         <button
+          type="button"
           className="sr-ai-agent-save"
           onClick={saveSettings}
           disabled={loading || saving || !workspaceId}

@@ -1,17 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
-  Activity,
   AlertCircle,
   ArrowUpRight,
   Bot,
   Check,
   ChevronDown,
-  Clock,
   Loader2,
-  MessageSquare,
-  MoreHorizontal,
   Pause,
   Play,
   Plus,
@@ -110,7 +107,7 @@ function Badge({
   children,
   color = "purple",
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   color?: "purple" | "green" | "gray" | "orange";
 }) {
   const colors = {
@@ -139,7 +136,7 @@ function Modal({
 }: {
   open: boolean;
   onClose: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   if (!open) return null;
 
@@ -158,7 +155,7 @@ function Modal({
 }
 
 export default function AutomationPage() {
-  const supabase = createSupabaseBrowserClient();
+  const [supabase] = useState(() => createSupabaseBrowserClient());
 
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [rules, setRules] = useState<AutomationRule[]>([]);
@@ -722,7 +719,7 @@ export default function AutomationPage() {
 
             <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
               {rules.length === 0
-                ? "Create your first workflow to define how SleepReply AI should respond to customer messages and events."
+                ? "Create your first workflow to define how your AI assistant should respond to customer messages and events."
                 : "Try a different search term to find your automation."}
             </p>
 

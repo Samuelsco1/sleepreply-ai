@@ -9,34 +9,61 @@ export default function BrandingHead() {
   useEffect(() => {
     if (loading) return;
 
-    // Update browser tab title
-    document.title = branding.companyName || "SleepReply AI";
+    const companyName =
+      branding.companyName?.trim() || "SleepReply AI";
 
-    // Update favicon
-    let favicon = document.querySelector<HTMLLinkElement>(
-      'link[rel="icon"]'
+    const description =
+      branding.companyDescription?.trim() ||
+      "AI Sales and Customer Automation";
+
+    document.title = companyName;
+
+    const updateMeta = (
+      name: string,
+      content: string
+    ) => {
+      let element = document.querySelector<HTMLMetaElement>(
+        `meta[name="${name}"]`
+      );
+
+      if (!element) {
+        element = document.createElement("meta");
+        element.name = name;
+        document.head.appendChild(element);
+      }
+
+      element.content = content;
+    };
+
+    const updateLink = (
+      rel: string,
+      href: string
+    ) => {
+      let element = document.querySelector<HTMLLinkElement>(
+        `link[rel="${rel}"]`
+      );
+
+      if (!element) {
+        element = document.createElement("link");
+        element.rel = rel;
+        document.head.appendChild(element);
+      }
+
+      element.href = href;
+    };
+
+    updateMeta("description", description);
+
+    updateMeta(
+      "theme-color",
+      branding.primaryColor || "#7054F6"
     );
 
-    if (!favicon) {
-      favicon = document.createElement("link");
-      favicon.rel = "icon";
-      document.head.appendChild(favicon);
+    updateMeta("application-name", companyName);
+
+    if (branding.faviconUrl) {
+      updateLink("icon", branding.faviconUrl);
     }
-
-    favicon.href = branding.faviconUrl || branding.logoUrl || "/favicon.ico";
-
-    // Update theme color for supported browsers
-    let themeColor = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]'
-    );
-
-    if (!themeColor) {
-      themeColor = document.createElement("meta");
-      themeColor.name = "theme-color";
-      document.head.appendChild(themeColor);
-    }
-
-    themeColor.content = branding.primaryColor;
   }, [branding, loading]);
 
   return null;

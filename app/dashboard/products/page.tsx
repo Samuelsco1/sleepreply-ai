@@ -56,9 +56,10 @@ export default function ProductsPage() {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError || !user) throw new Error("Please sign in to manage products.");
 
-      const { data: workspace, error: workspaceError } = await supabase
-        .from("workspaces").select("id").eq("owner_id", user.id).maybeSingle();
+      const { data: workspaces, error: workspaceError } = await supabase
+        .from("workspaces").select("id").eq("owner_id", user.id).order("created_at", { ascending: true }).limit(1);
       if (workspaceError) throw workspaceError;
+      const workspace = workspaces?.[0];
       if (!workspace) throw new Error("No workspace was found for this account.");
       setWorkspaceId(workspace.id);
 
@@ -88,7 +89,11 @@ export default function ProductsPage() {
 
   const activeCount = products.filter((p) => p.status === "active").length;
   const draftCount = products.filter((p) => p.status === "draft").length;
-  const totalValue = products.filter((p) => p.status === "active").reduce((sum, p) => sum + Number(p.price || 0), 0);
+  const activeProducts = products.filter((p) => p.status === "active");
+  const activeCurrencies = new Set(activeProducts.map((p) => p.currency || "USD"));
+  const totalValue = activeCurrencies.size <= 1
+    ? activeProducts.reduce((sum, p) => sum + Number(p.price || 0), 0)
+    : null;
 
   function openCreate() {
     setEditing(null);
@@ -112,10 +117,10 @@ export default function ProductsPage() {
 
   async function saveProduct(event: FormEvent) {
     event.preventDefault();
-    if (!workspaceId) return;
+    if (!workspaceId) { setError("Workspace is not ready. Refresh the page and try again."); return; }
     const price = Number(form.price);
     if (!form.name.trim()) { setError("Enter a product or offer name."); return; }
-    if (!Number.isFinite(price) || price < 0) { setError("Enter a valid non-negative price."); return; }
+    if (form.price.trim() === "" || !Number.isFinite(price) || price < 0) { setError("Enter a valid non-negative price."); return; }
 
     setSaving(true); setError(""); setNotice("");
     try {
@@ -131,13 +136,18 @@ export default function ProductsPage() {
         status: form.status,
         updated_at: new Date().toISOString(),
       };
-      const result = editing
-        ? await supabase.from("products").update(payload).eq("id", editing.id).eq("workspace_id", workspaceId)
-        : await supabase.from("products").insert(payload);
-      if (result.error) throw result.error;
-      setNotice(editing ? "Product updated." : "Product created.");
+      if (editing) {
+        const { data, error: updateError } = await supabase.from("products")
+          .update(payload).eq("id", editing.id).eq("workspace_id", workspaceId).select("id");
+        if (updateError) throw updateError;
+        if (!data?.length) throw new Error("Product was not updated. It may have been deleted or access may be restricted.");
+      } else {
+        const { error: insertError } = await supabase.from("products").insert(payload);
+        if (insertError) throw insertError;
+      }
       setShowForm(false);
       await loadProducts();
+      setNotice(editing ? "Product updated." : "Product created.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to save product. Check that your products table has the expected fields.");
     } finally {
@@ -149,12 +159,13 @@ export default function ProductsPage() {
     setSaving(true); setError(""); setNotice("");
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error: updateError } = await supabase.from("products")
+      const { data, error: updateError } = await supabase.from("products")
         .update({ status, updated_at: new Date().toISOString() })
-        .eq("id", product.id).eq("workspace_id", workspaceId);
+        .eq("id", product.id).eq("workspace_id", workspaceId).select("id");
       if (updateError) throw updateError;
-      setNotice(`${product.name} moved to ${status}.`);
+      if (!data?.length) throw new Error("Product status was not changed. It may have been deleted or access may be restricted.");
       await loadProducts();
+      setNotice(`${product.name} moved to ${status}.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to update product status.");
     } finally {
@@ -167,11 +178,12 @@ export default function ProductsPage() {
     setSaving(true); setError(""); setNotice("");
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error: deleteError } = await supabase.from("products")
-        .delete().eq("id", product.id).eq("workspace_id", workspaceId);
+      const { data, error: deleteError } = await supabase.from("products")
+        .delete().eq("id", product.id).eq("workspace_id", workspaceId).select("id");
       if (deleteError) throw deleteError;
-      setNotice(`${product.name} deleted.`);
+      if (!data?.length) throw new Error("Product was not deleted. It may already be gone or access may be restricted.");
       await loadProducts();
+      setNotice(`${product.name} deleted.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to delete product.");
     } finally {
@@ -186,7 +198,7 @@ export default function ProductsPage() {
           <h1>Products &amp; Offers</h1>
           <p>Manage your catalogue, prices and offers so your AI assistant can help customers find the right option.</p>
         </div>
-        <button className="sr-products-primary" onClick={openCreate}>＋ Add product</button>
+        <button className="sr-products-primary" onClick={openCreate} disabled={loading || saving}>＋ Add product</button>
       </header>
 
       {error && <div className="sr-products-alert error">{error}</div>}
@@ -196,7 +208,7 @@ export default function ProductsPage() {
         <div><span>Catalogue items</span><strong>{loading ? "—" : products.length}</strong><small>All products and offers</small></div>
         <div><span>Active items</span><strong>{loading ? "—" : activeCount}</strong><small>Available to customers</small></div>
         <div><span>Draft items</span><strong>{loading ? "—" : draftCount}</strong><small>Not currently published</small></div>
-        <div><span>Active catalogue value</span><strong>{loading ? "—" : money(totalValue, products[0]?.currency || "USD")}</strong><small>Sum of active item prices</small></div>
+        <div><span>Active catalogue value</span><strong>{loading ? "—" : totalValue === null ? "Multiple currencies" : money(totalValue, activeProducts[0]?.currency || "USD")}</strong><small>{totalValue === null ? "Values shown separately by item currency" : "Sum of active item prices"}</small></div>
       </section>
 
       <section className="sr-products-card">
@@ -218,15 +230,15 @@ export default function ProductsPage() {
         )}
       </section>
 
-      {showForm && <div className="sr-products-overlay" onClick={() => setShowForm(false)}><form className="sr-products-modal" onClick={(e) => e.stopPropagation()} onSubmit={saveProduct}>
-        <div className="sr-products-modal-heading"><div><h2>{editing ? "Edit product" : "Add product or offer"}</h2><p>Keep details accurate so your team and AI can use them.</p></div><button type="button" onClick={() => setShowForm(false)}>×</button></div>
+      {showForm && <div className="sr-products-overlay" onClick={() => !saving && setShowForm(false)}><form className="sr-products-modal" onClick={(e) => e.stopPropagation()} onSubmit={saveProduct}>
+        <div className="sr-products-modal-heading"><div><h2>{editing ? "Edit product" : "Add product or offer"}</h2><p>Keep details accurate so your team and AI can use them.</p></div><button type="button" onClick={() => !saving && setShowForm(false)} disabled={saving} aria-label="Close product form">×</button></div>
         <label>Name *</label><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Product, service or offer name" />
         <label>Description</label><textarea rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Features, benefits, eligibility or terms…" />
         <div className="sr-products-form-row"><div><label>Price *</label><input required type="number" min="0" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></div><div><label>Currency</label><select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}><option>USD</option><option>NGN</option><option>EUR</option><option>GBP</option><option>CAD</option></select></div></div>
         <label>Category</label><input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="e.g. Services, Packages, Accessories" />
         <label>Image URL (optional)</label><input type="url" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://…" />
         <label>Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Product["status"] })}><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select>
-        <div className="sr-products-modal-actions"><button type="button" onClick={() => setShowForm(false)}>Cancel</button><button type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save product" : "Create product"}</button></div>
+        <div className="sr-products-modal-actions"><button type="button" onClick={() => !saving && setShowForm(false)} disabled={saving}>Cancel</button><button type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save product" : "Create product"}</button></div>
       </form></div>}
     </main>
   );

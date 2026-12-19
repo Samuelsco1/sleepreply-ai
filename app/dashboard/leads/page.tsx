@@ -7,15 +7,14 @@ import {
   Search, Plus, Filter, MoreHorizontal, CalendarDays, MessageSquare, Mail,
   Phone, Clock, TrendingUp, Target, Users, DollarSign, X, Building2,
   UserRound, CheckCircle2, ArrowUpRight, Edit3, Trash2, BriefcaseBusiness,
-  Sparkles, Download, RefreshCw, Loader2, AlertCircle, Save, ExternalLink,
+  Download, RefreshCw, Loader2, AlertCircle, Save,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 /*
- * SleepReply AI — Leads & Pipeline
- * Rebuilt from the supplied original page: preserves the sr-leads Kanban,
- * details drawer, stats, tags, quick actions, export and modal layout.
- * This version uses persistent Supabase records rather than demo leads.
+ * Leads & Pipeline
+ * Preserves the sr-leads Kanban, details drawer, stats, tags, quick actions,
+ * export and modal layout. Uses persistent workspace-scoped Supabase records.
  */
 
 type LeadStage = "New" | "Contacted" | "Qualified" | "Converted" | "Lost";
@@ -112,9 +111,14 @@ export default function LeadsPage() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!auth.user) throw new Error("Please sign in to access your leads.");
-      const { data: workspace, error: workspaceError } = await supabase
-        .from("workspaces").select("id").eq("owner_id", auth.user.id).maybeSingle();
+      const { data: workspaces, error: workspaceError } = await supabase
+        .from("workspaces")
+        .select("id")
+        .eq("owner_id", auth.user.id)
+        .order("created_at", { ascending: true })
+        .limit(1);
       if (workspaceError) throw workspaceError;
+      const workspace = workspaces?.[0] ?? null;
       if (!workspace) throw new Error("Your workspace was not found. Complete workspace setup and reload this page.");
       setWorkspaceId(workspace.id);
 
@@ -221,9 +225,16 @@ export default function LeadsPage() {
   async function deleteLead(lead: Lead) {
     if (!window.confirm(`Delete ${lead.name} from your pipeline? This cannot be undone.`)) return;
     setBusyLead(lead.id);
-    const { error: deleteError } = await supabase.from("leads").delete().eq("id", lead.id).eq("workspace_id", workspaceId);
+    const { data: deletedLead, error: deleteError } = await supabase
+      .from("leads")
+      .delete()
+      .eq("id", lead.id)
+      .eq("workspace_id", workspaceId)
+      .select("id")
+      .maybeSingle();
     setBusyLead(null);
     if (deleteError) return notify(deleteError.message);
+    if (!deletedLead) return notify("Lead was not deleted. It may already be removed or you may not have permission.");
     setLeads((current) => current.filter((item) => item.id !== lead.id));
     if (selectedLead?.id === lead.id) setSelectedLead(null);
     setMenuLead(null);
@@ -237,8 +248,8 @@ export default function LeadsPage() {
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = url; link.download = "sleepreply-leads.csv"; link.click();
-    URL.revokeObjectURL(url);
+    link.href = url; link.download = "workspace-leads.csv"; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     notify("Your leads CSV export has been downloaded.");
   }
 

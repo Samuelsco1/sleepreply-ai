@@ -227,33 +227,6 @@ export default function DashboardOverview() {
       </section>
     </div>
 
-    <div className="ov-insight-priority-grid">
-      <section className="ov-panel ov-priorities">
-        <div className="ov-panel-heading">
-          <div><h2>Today&apos;s Priorities</h2><p>Suggested actions based on your live workspace activity.</p></div>
-          <span className="ov-priority-count">{Math.max(0, 3 - (stats.activeChannels > 0 ? 1 : 0) - (aiSettings ? 1 : 0))}</span>
-        </div>
-        <div className="ov-priority-list">
-          {!stats.activeChannels && <Link href="/dashboard/integrations" className="ov-priority-item"><span className="ov-priority-check"/><span><strong>Connect your first messaging channel</strong><small>Start receiving customer conversations</small></span><ArrowRight size={15}/></Link>}
-          {!aiSettings && <Link href="/dashboard/automation" className="ov-priority-item"><span className="ov-priority-check"/><span><strong>Configure your AI assistant</strong><small>Set its reply style and automation mode</small></span><ArrowRight size={15}/></Link>}
-          {stats.openConversations > 0 && <Link href="/dashboard/inbox" className="ov-priority-item"><span className="ov-priority-check"/><span><strong>Review open conversations</strong><small>{stats.openConversations} conversation(s) may need attention</small></span><ArrowRight size={15}/></Link>}
-          {stats.activeChannels > 0 && aiSettings && stats.openConversations === 0 && <Link href="/dashboard/analytics" className="ov-priority-item"><span className="ov-priority-check done"/><span><strong>Your workspace is ready</strong><small>Review messaging activity and improve your AI</small></span><ArrowRight size={15}/></Link>}
-          {stats.totalMessages === 0 && <Link href="/dashboard/knowledge" className="ov-priority-item"><span className="ov-priority-check"/><span><strong>Add knowledge to your AI</strong><small>Help it answer customer questions accurately</small></span><ArrowRight size={15}/></Link>}
-        </div>
-      </section>
-      <section className="ov-panel ov-customer-insight">
-        <div className="ov-panel-heading"><div><h2>Customer Insight</h2><p>Snapshot from your customer records</p></div><Users size={20}/></div>
-        <div className="ov-insight-number"><strong>{stats.customers.toLocaleString()}</strong><span>customers in your workspace</span></div>
-        <div className="ov-insight-metrics">
-          <div><span>Conversations</span><strong>{stats.conversations.toLocaleString()}</strong></div>
-          <div><span>Open threads</span><strong>{stats.openConversations.toLocaleString()}</strong></div>
-          <div><span>Connected channels</span><strong>{stats.activeChannels.toLocaleString()}</strong></div>
-        </div>
-        <div className="ov-insight-tip"><Sparkles size={16}/><p>{stats.activeChannels === 0 ? "Connect a messaging account to start building customer engagement insights." : stats.totalMessages === 0 ? "Your channels are connected. New messages will help build activity insights here." : "Keep response times fast and train your AI with your business knowledge to improve customer experience."}</p></div>
-        <Link href="/dashboard/contacts" className="ov-button ov-button-light ov-full-button">View customer records <ArrowRight size={15}/></Link>
-      </section>
-    </div>
-
     <div className="ov-bottom-grid">
       <section className="ov-panel ov-channels"><div className="ov-panel-heading"><div><h2>Connected Channels</h2><p>Messaging accounts configured in your workspace.</p></div><Link href="/dashboard/integrations" className="ov-text-link">Manage <ArrowRight size={14}/></Link></div>
         {channels.length===0?<EmptyState icon={Plug} title="No channels configured" description="Connect supported platforms to bring conversations into your business workspace." href="/dashboard/integrations" action="Explore integrations"/>:<div className="ov-channel-grid">{channels.map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;const connected=c.is_connected&&c.is_enabled;return <div className="ov-channel-card" key={c.id}><div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={21}/></div><strong>{formatChannel(c.channel)}</strong><small>{c.account_name||"Messaging account"}</small><span className={connected?"connected":"disconnected"}><i/>{connected?"Connected":"Inactive"}</span></div>})}</div>}

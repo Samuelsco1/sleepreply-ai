@@ -209,7 +209,7 @@ export default function AnalyticsPage() {
             <option value="30">Last 30 days</option>
             <option value="90">Last 90 days</option>
           </select>
-          <button onClick={() => void loadAnalytics} type="button">
+          <button onClick={() => void loadAnalytics()} type="button">
             ↻ Refresh
           </button>
         </div>

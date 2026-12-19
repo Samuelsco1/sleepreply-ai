@@ -203,11 +203,14 @@ export default function IntegrationsPage() {
         throw new Error("Please sign in to view your integrations.");
       }
 
-      const { data: workspace, error: workspaceError } = await supabase
+      const { data: workspaces, error: workspaceError } = await supabase
         .from("workspaces")
         .select("id")
         .eq("owner_id", user.id)
-        .maybeSingle();
+        .order("created_at", { ascending: true })
+        .limit(1);
+
+      const workspace = workspaces?.[0] ?? null;
 
       if (workspaceError) throw workspaceError;
 
@@ -264,7 +267,7 @@ export default function IntegrationsPage() {
       loadChannels(true);
       window.history.replaceState({}, "", window.location.pathname);
     } else if (connectError) {
-      setError(decodeURIComponent(connectError));
+      setError(connectError);
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, [loadChannels]);
@@ -825,7 +828,7 @@ export default function IntegrationsPage() {
 
             <p className="subtitle">
               Connect your messaging channels and bring every customer
-              conversation into SleepReply AI.
+              conversation into your workspace.
             </p>
           </div>
 
@@ -898,8 +901,8 @@ export default function IntegrationsPage() {
 
           <div className="stat-card">
             <div>
-              <div className="stat-label">Available channels</div>
-              <div className="stat-number">{CHANNELS.length}</div>
+              <div className="stat-label">Listed channels</div>
+              <div className="stat-number">{CHANNELS.filter((channel) => channel.available).length}</div>
             </div>
             <div
               className="stat-icon"
@@ -1085,7 +1088,7 @@ export default function IntegrationsPage() {
                 Connect Telegram Bot
               </h2>
               <p style={{ color: "#77798e", fontSize: 13, lineHeight: 1.7, marginBottom: 18 }}>
-                Paste your bot token from BotFather. SleepReply AI will validate it and register the webhook securely.
+                Paste your bot token from BotFather. The app will validate it and register the webhook securely.
               </p>
               <input
                 type="password"
@@ -1134,7 +1137,7 @@ export default function IntegrationsPage() {
           <div>
             <h3>Secure channel connections</h3>
             <p>
-              SleepReply AI should use official provider APIs and secure
+              This workspace should use official provider APIs and secure
               server-side token storage. Connecting a channel requires the
               provider&apos;s authorization and webhook configuration.
               Never paste your channel access tokens into this dashboard.

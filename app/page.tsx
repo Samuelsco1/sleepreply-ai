@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { useBranding } from "@/lib/installation/use-branding";
 
 const slides = [
@@ -9,7 +10,7 @@ const slides = [
     badge: "YOUR AI CUSTOMER CONVERSATION ASSISTANT",
     title: "Never lose a customer because you replied too late.",
     description:
-      "SleepReply AI helps you respond faster, close more deals, and build lasting customer relationships with intelligent AI-powered conversations.",
+      "Your AI assistant helps you respond faster, close more deals, and build lasting customer relationships with intelligent AI-powered conversations.",
     button: "Start for free",
   },
   {
@@ -37,7 +38,7 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:02 AM",
     text: "Hi Daniel! 👋 Thanks for reaching out. I'd be happy to help. Our Premium Package is designed for businesses that want to save time, improve customer service, and grow faster. May I ask what kind of business you're running?",
   },
@@ -49,9 +50,9 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:03 AM",
-    text: "That sounds like a great fit for SleepReply AI! 😊 Imagine having an assistant that helps you respond to those questions quickly, keeps conversations organized, and gives your customers a professional experience even when you're busy managing orders.",
+    text: "That sounds like a great fit for an AI assistant! 😊 Imagine having an assistant that helps you respond to those questions quickly, keeps conversations organized, and gives your customers a professional experience even when you're busy managing orders.",
   },
   {
     sender: "customer",
@@ -61,7 +62,7 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:04 AM",
     text: "Absolutely understandable. The goal is to make replies sound natural and helpful, not robotic. You can guide the AI with your business information, preferred tone, product details, and customer service policies so its suggestions reflect your brand.",
   },
@@ -73,7 +74,7 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:05 AM",
     text: "Good question! You stay in control. The AI can prepare a helpful response for you to review and edit before sending. For sensitive questions, special discounts, or unusual requests, you can step in personally.",
   },
@@ -85,7 +86,7 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:06 AM",
     text: "Our Pro plan is $20 per month. It's designed for growing businesses and includes higher AI usage limits, brand voice customization, advanced conversation tools, and Sleep Mode features. You can also start with our free plan to explore the platform first.",
   },
@@ -97,7 +98,7 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:07 AM",
     text: "Of course. You should feel confident about the tools you use. You can explore the free plan first, and review your subscription settings before upgrading. There's no need to commit before you're ready.",
   },
@@ -109,7 +110,7 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:08 AM",
     text: "Wonderful, Daniel! 🎉 You can create your account in just a few steps. Once you're in, you can set up your business profile, add your frequently asked questions, customize your brand voice, and start preparing smarter replies. Welcome aboard!",
   },
@@ -121,7 +122,7 @@ const salesConversation = [
   },
   {
     sender: "ai",
-    name: "SleepReply AI",
+    name: "AI Assistant",
     time: "10:09 AM",
     text: "You're very welcome, Daniel! We're excited to help your clothing business grow. If you need help getting started, just reach out. Here's to smarter conversations and more sales! 🚀",
   },
@@ -183,7 +184,7 @@ const steps = [
     number: "02",
     title: "Let AI understand",
     description:
-      "SleepReply AI analyzes messages and uses your preferred tone and business knowledge to prepare helpful replies.",
+      "Your AI assistant analyzes messages and uses your preferred tone and business knowledge to prepare helpful replies.",
   },
   {
     number: "03",
@@ -195,7 +196,7 @@ const steps = [
 
 function BrandLogo() {
   const { branding } = useBranding();
-  const companyName = branding.companyName || "SleepReply AI";
+  const companyName = branding.companyName?.trim() || "Your Business";
   const logoUrl = branding.logoUrl;
 
   return (
@@ -220,6 +221,8 @@ function BrandLogo() {
 }
 
 function HeroInbox() {
+  const { branding } = useBranding();
+  const companyName = branding.companyName?.trim() || "Your Business";
   const [messageIndex, setMessageIndex] = useState(0);
   const [showAi, setShowAi] = useState(false);
 
@@ -263,7 +266,7 @@ function HeroInbox() {
             <i />
             <i />
           </div>
-          <span>SleepReply AI Workspace</span>
+          <span>{companyName} Workspace</span>
           <span className="hero-online">
             <i /> Online
           </span>
@@ -329,7 +332,7 @@ function HeroInbox() {
                 <div className="hero-chat-bubble ai animate-message">
                   <span className="hero-ai-label">
                     <span className="hero-ai-icon">🤖</span>
-                    SleepReply AI
+                    your AI assistant
                   </span>
                   {messages[messageIndex].ai}
                 </div>
@@ -374,6 +377,8 @@ function HeroInbox() {
 }
 
 function SalesDemo() {
+  const { branding } = useBranding();
+  const companyName = branding.companyName?.trim() || "Your Business";
   const [visibleMessages, setVisibleMessages] = useState(1);
   const [playing, setPlaying] = useState(true);
   const [dealClosed, setDealClosed] = useState(false);
@@ -409,7 +414,7 @@ function SalesDemo() {
           <div className="sales-demo-brand">
             <span className="demo-mini-logo">🤖</span>
             <div>
-              <strong>SleepReply AI</strong>
+              <strong>{companyName}</strong>
               <small>Sales conversation simulator</small>
             </div>
           </div>
@@ -441,7 +446,7 @@ function SalesDemo() {
               {message.sender === "ai" && (
                 <div className="sales-message-author">
                   <span className="demo-mini-logo">🤖</span>
-                  <strong>SleepReply AI</strong>
+                  <strong>{companyName}</strong>
                   <span className="sales-ai-badge">AI ASSISTANT</span>
                 </div>
               )}
@@ -462,7 +467,7 @@ function SalesDemo() {
             <div className="sales-ai-typing">
               <span className="demo-mini-logo">🤖</span>
               <div>
-                <small>SleepReply AI is preparing a response</small>
+                <small>AI assistant is preparing a response</small>
                 <span className="typing-dots">
                   <i />
                   <i />
@@ -486,7 +491,7 @@ function SalesDemo() {
         <div className="sales-demo-footer">
           <div className="sales-demo-footer-label">
             <span className="demo-mini-logo">🤖</span>
-            <span>SleepReply AI is helping close this conversation</span>
+            <span>{companyName} is helping close this conversation</span>
           </div>
 
           <button onClick={restart}>
@@ -500,7 +505,7 @@ function SalesDemo() {
 
 export default function LandingPage() {
   const { branding } = useBranding();
-  const companyName = branding.companyName || "SleepReply AI";
+  const companyName = branding.companyName?.trim() || "Your Business";
   const [slide, setSlide] = useState(0);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -521,7 +526,7 @@ export default function LandingPage() {
       style={{
         "--brand-primary": branding.primaryColor || "#6c4cff",
         "--brand-secondary": branding.secondaryColor || "#20c5d8",
-      } as React.CSSProperties}
+      } as CSSProperties}
     >
       <header className="landing-header">
         <div className="landing-header-inner">
@@ -676,7 +681,7 @@ export default function LandingPage() {
               <span>to a successful deal.</span>
             </h2>
             <p>
-              Watch SleepReply AI guide a customer through a complete sales
+              Watch an AI assistant guide a customer through a complete sales
               conversation, answer questions, build trust, and help close the deal.
             </p>
           </div>
@@ -752,7 +757,7 @@ export default function LandingPage() {
               <div className="sleep-notification">
                 <span className="demo-mini-logo">🤖</span>
                 <div>
-                  <strong>SleepReply AI</strong>
+                  <strong>{companyName}</strong>
                   <small>Customer updated successfully ✦</small>
                 </div>
                 <span className="floating-check">✓</span>
@@ -768,7 +773,7 @@ export default function LandingPage() {
               <span>Even when you do.</span>
             </h2>
             <p>
-              Set your availability and let SleepReply AI help customers while
+              Set your availability and let your AI assistant help customers while
               you&apos;re away. Keep conversations moving without being glued to your inbox.
             </p>
 
@@ -864,9 +869,9 @@ export default function LandingPage() {
           <div className="faq-list reveal-on-scroll">
             {[
               {
-                question: "What is SleepReply AI?",
+                question: "What is this AI assistant?",
                 answer:
-                  "SleepReply AI is a customer conversation assistant designed to help businesses respond faster, organize messages, and create thoughtful AI-assisted replies.",
+                  "This platform is a customer conversation assistant designed to help businesses respond faster, organize messages, and create thoughtful AI-assisted replies.",
               },
               {
                 question: "Does the AI send messages automatically?",
@@ -884,7 +889,7 @@ export default function LandingPage() {
                   "Yes. The Starter plan is designed to let you explore the platform before deciding whether to upgrade.",
               },
               {
-                question: "Can I use SleepReply AI on my phone?",
+                question: "Can I use this platform on my phone?",
                 answer:
                   "The landing page and workspace are designed to be responsive across desktop, tablet, and mobile devices.",
               },
@@ -919,7 +924,7 @@ export default function LandingPage() {
             <span>inbox a brain?</span>
           </h2>
           <p>
-            Start smarter conversations today. Let SleepReply AI help your business
+            Start smarter conversations today. Let your AI assistant help your business
             grow one reply at a time.
           </p>
 

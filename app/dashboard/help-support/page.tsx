@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./help-support.css";
 
@@ -24,6 +25,15 @@ const EMPTY_FORM = {
   message: "",
 };
 
+function safeClassName(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "default";
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString();
+}
+
 export default function HelpSupportPage() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -41,7 +51,7 @@ export default function HelpSupportPage() {
     try {
       const supabase = createSupabaseBrowserClient();
       const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) throw new Error("Please sign in to view your support requests.");
+      if (authError || !user) throw new Error(authError?.message || "Please sign in to view your support requests.");
       setUserId(user.id);
 
       const { data: workspace, error: workspaceError } = await supabase
@@ -71,12 +81,16 @@ export default function HelpSupportPage() {
   }, []);
 
   useEffect(() => {
-    loadTickets();
+    void loadTickets();
   }, [loadTickets]);
 
   async function submitTicket(e: FormEvent) {
     e.preventDefault();
-    if (!workspaceId || !userId) return;
+    if (saving) return;
+    if (!workspaceId || !userId) {
+      setError("Your workspace is not ready. Refresh your support requests and try again.");
+      return;
+    }
     if (!form.subject.trim() || !form.message.trim()) {
       setError("Please enter a subject and describe the issue.");
       return;
@@ -118,13 +132,13 @@ export default function HelpSupportPage() {
         <div>
           <div className="sr-help-support-breadcrumb">Dashboard <span>/ Help &amp; Support</span></div>
           <h1>Help &amp; Support</h1>
-          <p>Find guidance, report a problem or submit a support request for your SleepReply AI workspace.</p>
+          <p>Find guidance, report a problem or submit a support request for your workspace.</p>
         </div>
-        <button className="sr-help-support-primary" onClick={() => setShowForm(true)}>＋ Submit a ticket</button>
+        <button className="sr-help-support-primary" onClick={() => setShowForm(true)} disabled={loading || !workspaceId}>＋ Submit a ticket</button>
       </header>
 
-      {error && <div className="sr-help-support-alert error">{error}</div>}
-      {notice && <div className="sr-help-support-alert success">{notice}</div>}
+      {error && <div className="sr-help-support-alert error" role="alert">{error}</div>}
+      {notice && <div className="sr-help-support-alert success" role="status">{notice}</div>}
 
       <section className="sr-help-support-hero">
         <div className="sr-help-support-hero-icon">?</div>
@@ -146,22 +160,22 @@ export default function HelpSupportPage() {
       </section>
 
       <section className="sr-help-support-card">
-        <div className="sr-help-support-card-head"><div><h2>My support requests</h2><p>Review the requests you have submitted and their current status.</p></div><button onClick={loadTickets} disabled={loading}>↻ Refresh</button></div>
+        <div className="sr-help-support-card-head"><div><h2>My support requests</h2><p>Review the requests you have submitted and their current status.</p></div><button onClick={() => void loadTickets()} disabled={loading}>↻ Refresh</button></div>
         {loading ? <div className="sr-help-support-empty">Loading support requests…</div> : tickets.length === 0 ? <div className="sr-help-support-empty"><strong>No support requests yet</strong><p>If you need help, submit a ticket and it will appear here.</p></div> :
           <div className="sr-help-support-table-wrap"><table><thead><tr><th>SUBJECT</th><th>CATEGORY</th><th>PRIORITY</th><th>STATUS</th><th>SUBMITTED</th></tr></thead><tbody>
-            {tickets.map((ticket) => <tr key={ticket.id}><td><strong>{ticket.subject}</strong><small>{ticket.message.slice(0, 90)}{ticket.message.length > 90 ? "…" : ""}</small></td><td>{ticket.category}</td><td><span className={`sr-help-support-priority ${ticket.priority.toLowerCase()}`}>{ticket.priority}</span></td><td><span className={`sr-help-support-status ${ticket.status.toLowerCase()}`}>{ticket.status.replaceAll("_", " ")}</span></td><td>{new Date(ticket.created_at).toLocaleDateString()}</td></tr>)}
+            {tickets.map((ticket) => <tr key={ticket.id}><td><strong>{ticket.subject}</strong><small>{ticket.message.slice(0, 90)}{ticket.message.length > 90 ? "…" : ""}</small></td><td>{ticket.category}</td><td><span className={`sr-help-support-priority ${safeClassName(ticket.priority)}`}>{ticket.priority}</span></td><td><span className={`sr-help-support-status ${safeClassName(ticket.status)}`}>{ticket.status.replace(/_/g, " ")}</span></td><td>{formatDate(ticket.created_at)}</td></tr>)}
           </tbody></table></div>}
       </section>
 
-      <section className="sr-help-support-contact"><div><strong>Still need assistance?</strong><p>Submit a support ticket with details about the issue, what you expected and any error message you received.</p></div><button onClick={() => setShowForm(true)}>Contact support →</button></section>
+      <section className="sr-help-support-contact"><div><strong>Still need assistance?</strong><p>Submit a support ticket with details about the issue, what you expected and any error message you received.</p></div><button onClick={() => setShowForm(true)} disabled={loading || !workspaceId}>Contact support →</button></section>
 
-      {showForm && <div className="sr-help-support-overlay" onClick={() => setShowForm(false)}><form className="sr-help-support-modal" onClick={(e) => e.stopPropagation()} onSubmit={submitTicket}>
-        <div className="sr-help-support-modal-head"><div><h2>Submit a support ticket</h2><p>Our team can use these details to understand your request.</p></div><button type="button" onClick={() => setShowForm(false)}>×</button></div>
-        <label>Subject *</label><input required value={form.subject} onChange={(e) => setForm({...form,subject:e.target.value})} placeholder="Briefly describe the issue"/>
-        <label>Category</label><select value={form.category} onChange={(e) => setForm({...form,category:e.target.value})}>{["General question","Account & login","AI assistant","Inbox & messaging","Integrations","Billing & plans","Bug report","Feature request"].map((c) => <option key={c}>{c}</option>)}</select>
-        <label>Priority</label><select value={form.priority} onChange={(e) => setForm({...form,priority:e.target.value})}>{["Low","Normal","High","Urgent"].map((p) => <option key={p}>{p}</option>)}</select>
-        <label>Describe your request *</label><textarea required rows={6} value={form.message} onChange={(e) => setForm({...form,message:e.target.value})} placeholder="What happened? What did you expect? Include relevant error details…"/>
-        <div className="sr-help-support-modal-actions"><button type="button" onClick={() => setShowForm(false)}>Cancel</button><button type="submit" disabled={saving}>{saving ? "Submitting…" : "Submit ticket"}</button></div>
+      {showForm && <div className="sr-help-support-overlay" onClick={() => !saving && setShowForm(false)}><form className="sr-help-support-modal" onClick={(e) => e.stopPropagation()} onSubmit={submitTicket}>
+        <div className="sr-help-support-modal-head"><div><h2>Submit a support ticket</h2><p>Our team can use these details to understand your request.</p></div><button type="button" onClick={() => setShowForm(false)} disabled={saving} aria-label="Close form">×</button></div>
+        <label htmlFor="support-subject">Subject *</label><input id="support-subject" required maxLength={160} value={form.subject} onChange={(e) => setForm({...form,subject:e.target.value})} placeholder="Briefly describe the issue"/>
+        <label htmlFor="support-category">Category</label><select id="support-category" value={form.category} onChange={(e) => setForm({...form,category:e.target.value})}>{["General question","Account & login","AI assistant","Inbox & messaging","Integrations","Billing & plans","Bug report","Feature request"].map((c) => <option key={c}>{c}</option>)}</select>
+        <label htmlFor="support-priority">Priority</label><select id="support-priority" value={form.priority} onChange={(e) => setForm({...form,priority:e.target.value})}>{["Low","Normal","High","Urgent"].map((p) => <option key={p}>{p}</option>)}</select>
+        <label htmlFor="support-message">Describe your request *</label><textarea id="support-message" required maxLength={10000} rows={6} value={form.message} onChange={(e) => setForm({...form,message:e.target.value})} placeholder="What happened? What did you expect? Include relevant error details…"/>
+        <div className="sr-help-support-modal-actions"><button type="button" onClick={() => setShowForm(false)} disabled={saving}>Cancel</button><button type="submit" disabled={saving || loading}>{saving ? "Submitting…" : "Submit ticket"}</button></div>
       </form></div>}
     </main>
   );

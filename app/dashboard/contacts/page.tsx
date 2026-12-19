@@ -142,7 +142,6 @@ export default function ContactsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [editMode, setEditMode] = useState(false);
   const [newContact, setNewContact] = useState({
     name: "", email: "", phone: "", company: "",
     channel: "WhatsApp" as Channel, status: "Lead" as Status, notes: "",
@@ -220,37 +219,59 @@ export default function ContactsPage() {
     if (!newContact.email.trim() && !newContact.phone.trim()) {
       showToast("Add an email address or phone number."); return;
     }
-    setSaving(true);
-    const { data: authData } = await supabase.auth.getUser();
-    if (!authData.user) { showToast("Please sign in first."); setSaving(false); return; }
-    const { data: workspace, error: workspaceError } = await supabase
-      .from("workspaces").select("id").eq("owner_id", authData.user.id).maybeSingle();
-    if (!workspace || workspaceError) { showToast(workspaceError?.message || "Workspace not found."); setSaving(false); return; }
 
-    const insertPayload: Record<string, unknown> = {
-      workspace_id: workspace.id,
-      full_name: newContact.name.trim(),
-      email: newContact.email.trim() || null,
-      phone: newContact.phone.trim() || null,
-      channel: newContact.channel,
-      external_customer_id: `manual-${crypto.randomUUID()}`,
-    };
-    // Extra CRM columns are deliberately not sent because the existing customers
-    // schema may not contain them yet.
-    const { data, error: insertError } = await supabase.from("customers")
-      .insert(insertPayload).select("id,workspace_id,external_customer_id,full_name,email,phone,channel,created_at").single();
-    if (insertError || !data) {
-      showToast(insertError?.message || "Could not create contact.");
+    setSaving(true);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        showToast(authError?.message || "Please sign in first.");
+        return;
+      }
+
+      const { data: workspace, error: workspaceError } = await supabase
+        .from("workspaces").select("id").eq("owner_id", authData.user.id).maybeSingle();
+      if (!workspace || workspaceError) {
+        showToast(workspaceError?.message || "Workspace not found.");
+        return;
+      }
+
+      const insertPayload: Record<string, unknown> = {
+        workspace_id: workspace.id,
+        full_name: newContact.name.trim(),
+        email: newContact.email.trim() || null,
+        phone: newContact.phone.trim() || null,
+        channel: newContact.channel,
+        external_customer_id: `manual-${crypto.randomUUID()}`,
+      };
+
+      // Optional CRM fields are omitted because they may not exist in the customers schema.
+      const { data, error: insertError } = await supabase.from("customers")
+        .insert(insertPayload)
+        .select("id,workspace_id,external_customer_id,full_name,email,phone,channel,created_at")
+        .single();
+
+      if (insertError || !data) {
+        showToast(insertError?.message || "Could not create contact.");
+        return;
+      }
+
+      const contact = normalizeContact({
+        ...data, company: newContact.company, status: newContact.status,
+        tags: [], notes: newContact.notes,
+      });
+      setContacts((prev) => [contact, ...prev]);
+      setSelectedContact(contact);
+      setShowAddModal(false);
+      setNewContact({
+        name: "", email: "", phone: "", company: "",
+        channel: "WhatsApp", status: "Lead", notes: "",
+      });
+      showToast("Contact saved to your workspace. Optional profile fields are currently session-only.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Unexpected error while saving contact.");
+    } finally {
       setSaving(false);
-      return;
     }
-    const contact = normalizeContact({ ...data, company: newContact.company, status: newContact.status, tags: [], notes: newContact.notes });
-    setContacts((prev) => [contact, ...prev]);
-    setSelectedContact(contact);
-    setShowAddModal(false);
-    setNewContact({ name: "", email: "", phone: "", company: "", channel: "WhatsApp", status: "Lead", notes: "" });
-    showToast("Contact saved to your workspace.");
-    setSaving(false);
   }
 
   async function deleteContact(contactId: string) {
@@ -280,7 +301,7 @@ export default function ContactsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "sleepreply-contacts.csv";
+    link.download = "contacts.csv";
     link.click();
     URL.revokeObjectURL(url);
     showToast("Contacts exported.");
@@ -333,7 +354,7 @@ export default function ContactsPage() {
                     <td><div className="sr-contact-last-contact"><Clock size={14}/>{contact.lastContact}</div></td>
                     <td><span className="sr-contact-conversation-count"><MessageSquare size={14}/>{contact.conversations}</span></td>
                     <td><strong className="sr-contact-revenue">{contact.spent ? `$${contact.spent.toLocaleString()}` : "—"}</strong></td>
-                    <td><div className="sr-contact-row-menu"><button aria-label="Contact actions" onClick={(event) => { event.stopPropagation(); setMenuContact(menuContact === contact.id ? null : contact.id); }}><MoreHorizontal size={18}/></button>{menuContact === contact.id && <div className="sr-contact-dropdown"><button onClick={(event) => { event.stopPropagation(); setSelectedContact(contact); setShowMobileDetails(true); setMenuContact(null); }}><UserRound size={15}/>View profile</button><button onClick={(event) => { event.stopPropagation(); setEditMode(true); setSelectedContact(contact); setShowMobileDetails(true); setMenuContact(null); showToast("Edit fields are available in the profile panel."); }}><Edit3 size={15}/>Edit contact</button><button className="danger" onClick={(event) => { event.stopPropagation(); void deleteContact(contact.id); }}><Trash2 size={15}/>Delete contact</button></div>}</div></td>
+                    <td><div className="sr-contact-row-menu"><button aria-label="Contact actions" onClick={(event) => { event.stopPropagation(); setMenuContact(menuContact === contact.id ? null : contact.id); }}><MoreHorizontal size={18}/></button>{menuContact === contact.id && <div className="sr-contact-dropdown"><button onClick={(event) => { event.stopPropagation(); setSelectedContact(contact); setShowMobileDetails(true); setMenuContact(null); }}><UserRound size={15}/>View profile</button><button onClick={(event) => { event.stopPropagation(); setSelectedContact(contact); setShowMobileDetails(true); setMenuContact(null); showToast("Contact editing is not enabled yet; this opens the profile."); }}><Edit3 size={15}/>Edit contact</button><button className="danger" onClick={(event) => { event.stopPropagation(); void deleteContact(contact.id); }}><Trash2 size={15}/>Delete contact</button></div>}</div></td>
                   </tr>;
                 })}</tbody>
               </table>}
@@ -345,7 +366,7 @@ export default function ContactsPage() {
         <aside className={`sr-contact-profile ${showMobileDetails ? "mobile-visible" : ""}`}>
           {selectedContact ? <>
             <div className="sr-contact-profile-header"><span>CONTACT PROFILE</span><button className="sr-contact-profile-close" onClick={() => setShowMobileDetails(false)} aria-label="Close contact profile"><X size={18}/></button><button className="sr-contact-profile-menu" onClick={() => setMenuContact(menuContact === selectedContact.id ? null : selectedContact.id)} aria-label="Profile options"><MoreHorizontal size={19}/></button></div>
-            <div className="sr-contact-profile-person"><div className="sr-contact-profile-avatar">{selectedContact.avatar}</div><h2>{selectedContact.name}</h2><p>{selectedContact.company || "Independent customer"}</p><span className={`sr-contact-status ${selectedContact.status.toLowerCase()}`}><span className="sr-status-dot"/>{selectedContact.status}</span><div className="sr-contact-profile-actions"><button onClick={() => selectedContact.email ? (window.location.href = `mailto:${selectedContact.email}`) : selectedContact.phone ? (window.location.href = `https://wa.me/${selectedContact.phone.replace(/\D/g, "")}`) : showToast("No email or phone is saved for this contact.")}><MessageSquare size={16}/>Message</button><button onClick={() => showToast("Edit status and contact records using the available controls below.")}><Edit3 size={16}/>Edit</button></div></div>
+            <div className="sr-contact-profile-person"><div className="sr-contact-profile-avatar">{selectedContact.avatar}</div><h2>{selectedContact.name}</h2><p>{selectedContact.company || "Independent customer"}</p><span className={`sr-contact-status ${selectedContact.status.toLowerCase()}`}><span className="sr-status-dot"/>{selectedContact.status}</span><div className="sr-contact-profile-actions"><button onClick={() => selectedContact.email ? (window.location.href = `mailto:${selectedContact.email}`) : selectedContact.phone ? (window.location.href = `https://wa.me/${selectedContact.phone.replace(/\D/g, "")}`) : showToast("No email or phone is saved for this contact.")}><MessageSquare size={16}/>Message</button><button onClick={() => showToast("Contact editing is not enabled yet.")}><Edit3 size={16}/>Edit</button></div></div>
             <div className="sr-contact-profile-section"><h3>Contact information</h3><div className="sr-contact-info-row"><Mail size={16}/><div><span>Email address</span><strong>{selectedContact.email || "Not provided"}</strong></div></div><div className="sr-contact-info-row"><Phone size={16}/><div><span>Phone number</span><strong>{selectedContact.phone || "Not provided"}</strong></div></div><div className="sr-contact-info-row"><Building2 size={16}/><div><span>Company</span><strong>{selectedContact.company || "Independent customer"}</strong></div></div><div className="sr-contact-info-row"><MessageSquare size={16}/><div><span>Preferred channel</span><strong>{selectedContact.channel}</strong></div></div></div>
             <div className="sr-contact-profile-section"><h3>Customer overview</h3><div className="sr-contact-overview-grid"><div><span>Conversations</span><strong>{selectedContact.conversations}</strong></div><div><span>Total revenue</span><strong>{selectedContact.spent ? `$${selectedContact.spent.toLocaleString()}` : "—"}</strong></div></div></div>
             <div className="sr-contact-profile-section"><h3>Tags</h3><div className="sr-contact-tags">{selectedContact.tags.length ? selectedContact.tags.map((tag) => <span key={tag}><Tag size={12}/>{tag}</span>) : <small>No tags recorded</small>}</div></div>

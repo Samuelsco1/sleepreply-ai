@@ -56,6 +56,7 @@ const PLANS = [
       ai_messages: 100,
       integrations: 1,
       contacts: 500,
+      conversations: 1000,
     },
   },
   {
@@ -76,6 +77,7 @@ const PLANS = [
       ai_messages: 5000,
       integrations: 5,
       contacts: 10000,
+      conversations: 50000,
     },
   },
   {
@@ -96,6 +98,7 @@ const PLANS = [
       ai_messages: 20000,
       integrations: 999,
       contacts: 999999,
+      conversations: 200000,
     },
   },
 ];
@@ -260,6 +263,15 @@ export default function BillingPage() {
           .eq("is_connected", true)
           .eq("is_enabled", true),
       ]);
+
+      const usageResults = [
+        messagesResult,
+        conversationsResult,
+        contactsResult,
+        channelsResult,
+      ];
+      const failedUsageQuery = usageResults.find((result) => result.error);
+      if (failedUsageQuery?.error) throw failedUsageQuery.error;
 
       setUsage({
         ai_messages: messagesResult.count ?? 0,
@@ -771,8 +783,7 @@ export default function BillingPage() {
             <h1>Subscription & Billing</h1>
 
             <p className="subtitle">
-              Manage your SleepReply AI plan, monitor usage and view billing
-              activity.
+              Manage your subscription, monitor usage and view billing activity.
             </p>
           </div>
 
@@ -812,7 +823,7 @@ export default function BillingPage() {
                 <div className="current-name">{planDetails.name} Plan</div>
 
                 <div className="current-description">
-                  {workspace?.name || "Your SleepReply AI workspace"}
+                  {workspace?.name || "Your workspace"}
                 </div>
 
                 <div className="plan-status">
@@ -931,7 +942,7 @@ export default function BillingPage() {
                 <UsageBar
                   label="Conversations"
                   used={usage.conversations}
-                  limit={planDetails.limits.ai_messages}
+                  limit={planDetails.limits.conversations}
                 />
               </div>
             </div>
