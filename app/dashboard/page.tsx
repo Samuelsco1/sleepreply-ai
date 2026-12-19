@@ -1000,7 +1000,6 @@ export default function DashboardOverview() {
     .sr-overview-page h1 { overflow-wrap:anywhere; }
     .sr-overview-page section .absolute.bottom-5 { bottom:14px;left:16px;right:16px; }
   }
-`}
   .sr-overview-page { color:#172033; background:#f3f6fb; font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
   .sr-overview-page > div { max-width:1440px; }
   .sr-overview-page section { border-radius:26px; }
@@ -1015,6 +1014,7 @@ export default function DashboardOverview() {
   .sr-overview-page section.relative.mb-8:after { content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,rgba(255,255,255,.04),transparent 42%,rgba(255,255,255,.09)); }
   .sr-overview-page section.relative.mb-8 > .relative { z-index:1; }
   @media(max-width:639px) { .sr-overview-page section.relative.mb-8 { min-height:610px; } .sr-overview-page section.relative.mb-8 .relative.grid { gap:16px; } }
+`}
 </style>
 
     </div>
