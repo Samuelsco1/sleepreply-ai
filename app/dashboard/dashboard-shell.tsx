@@ -220,31 +220,62 @@ const mainNavigation = [
     title: "WORKSPACE",
     items: [
       { label: "Overview", href: "/dashboard", icon: "dashboard" as IconName },
-      { label: "Inbox", href: "/dashboard/inbox", icon: "inbox" as IconName },
-      { label: "Contacts", href: "/dashboard/contacts", icon: "users" as IconName },
-      { label: "Leads", href: "/dashboard/leads", icon: "users" as IconName },
-      { label: "Products", href: "/dashboard/products", icon: "card" as IconName },
+      {
+        label: "Inbox",
+        href: "/dashboard/inbox",
+        icon: "inbox" as IconName,
+        badge: "12",
+      },
+      {
+        label: "Contacts & Leads",
+        href: "/dashboard/contacts",
+        icon: "users" as IconName,
+      },
     ],
   },
   {
     title: "AI AUTOMATION",
     items: [
-      { label: "AI Auto-Reply", href: "/dashboard/automation", icon: "bot" as IconName },
-      { label: "AI Agent", href: "/dashboard/ai-agent", icon: "sparkles" as IconName },
-      { label: "Train Your AI", href: "/dashboard/knowledge", icon: "brain" as IconName },
-      { label: "Sales Robot", href: "/dashboard/sales-robot", icon: "zap" as IconName },
-      { label: "Cloud Browser", href: "/dashboard/cloud-browser", icon: "search" as IconName },
-      { label: "Integrations", href: "/dashboard/integrations", icon: "plug" as IconName },
+      {
+        label: "AI Auto-Reply",
+        href: "/dashboard/automation",
+        icon: "bot" as IconName,
+      },
+      {
+        label: "Train Your AI",
+        href: "/dashboard/knowledge",
+        icon: "brain" as IconName,
+      },
+      {
+        label: "Integrations",
+        href: "/dashboard/integrations",
+        icon: "plug" as IconName,
+      },
     ],
   },
   {
     title: "BUSINESS",
     items: [
-      { label: "Analytics & Reports", href: "/dashboard/analytics", icon: "chart" as IconName },
-      { label: "Billing & Plans", href: "/dashboard/billing", icon: "card" as IconName },
-      { label: "Team Management", href: "/dashboard/team", icon: "users" as IconName },
-      { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
-      { label: "Help & Support", href: "/dashboard/help-support", icon: "help" as IconName },
+      {
+        label: "Analytics",
+        href: "/dashboard/analytics",
+        icon: "chart" as IconName,
+      },
+      {
+        label: "Billing & Plans",
+        href: "/dashboard/billing",
+        icon: "card" as IconName,
+      },
+      {
+        label: "Team Management",
+        href: "/dashboard/team",
+        icon: "users" as IconName,
+      },
+      {
+        label: "Settings",
+        href: "/dashboard/settings",
+        icon: "settings" as IconName,
+      },
     ],
   },
 ];
@@ -350,6 +381,10 @@ export default function DashboardShell({
 
                     <span>{item.label}</span>
 
+                    {item.badge && (
+                      <span className="sr-nav-badge">{item.badge}</span>
+                    )}
+
                     {item.label === "AI Auto-Reply" && (
                       <span className="sr-nav-live-dot" />
                     )}
@@ -378,7 +413,7 @@ export default function DashboardShell({
             </Link>
           </div>
 
-          <Link href="/dashboard/help-support" className="sr-help-link">
+          <Link href="/dashboard/help" className="sr-help-link">
             <Icon name="help" size={17} />
             <span>Help & Support</span>
           </Link>

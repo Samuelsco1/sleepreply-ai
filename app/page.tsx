@@ -1,987 +1,244 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
+import Link from "next/link";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useBranding } from "@/lib/installation/use-branding";
+import {
+  MessageSquare, Users, Bot, Zap, ArrowUpRight, ArrowRight, Inbox, Brain,
+  Plug, Settings, Sparkles, Loader2, RefreshCw, ChevronLeft, ChevronRight,
+  CheckCircle2, Clock3, Activity, ShieldCheck, Headphones, Camera, Send,
+  Mail, Globe, TrendingUp, CircleHelp, AlertCircle, Contact,
+  Search, Bell, Layers3, BookOpen, CirclePlus
+} from "lucide-react";
+
+type Workspace = { id: string; name: string };
+type Conversation = {
+  id: string; channel: string; status: string; ai_enabled: boolean;
+  human_takeover: boolean; last_message_at: string | null; created_at: string;
+  customer_id: string | null;
+};
+type Customer = { id: string; full_name: string | null; email: string | null; channel: string | null };
+type Message = {
+  id: string; conversation_id: string; sender_type: string; message_text: string;
+  delivery_status: string; ai_generated: boolean; created_at: string;
+};
+type Channel = { id: string; channel: string; account_name: string | null; is_connected: boolean; is_enabled: boolean };
+type AISettings = { business_name: string | null; ai_mode: string | null };
+type DashboardStats = {
+  conversations: number; openConversations: number; customers: number;
+  totalMessages: number; aiReplies: number; humanReplies: number; activeChannels: number;
+};
 
 const slides = [
-  {
-    badge: "YOUR AI CUSTOMER CONVERSATION ASSISTANT",
-    title: "Never lose a customer because you replied too late.",
-    description:
-      "Your AI assistant helps you respond faster, close more deals, and build lasting customer relationships with intelligent AI-powered conversations.",
-    button: "Start for free",
-  },
-  {
-    badge: "SMARTER CUSTOMER SUPPORT",
-    title: "Your customers deserve better. So does your business.",
-    description:
-      "Manage customer messages, generate personalized replies, and give every customer a professional experience.",
-    button: "Meet your AI assistant",
-  },
-  {
-    badge: "WORK SMARTER. GROW FASTER.",
-    title: "Let AI handle conversations while you grow your business.",
-    description:
-      "Spend less time answering repetitive questions and more time doing what matters most.",
-    button: "Get started today",
-  },
+  { eyebrow: "YOUR BUSINESS NEVER SLEEPS", title: "Turn every message", highlight: "into a paying customer.", description: "Let AI handle customer conversations, answer questions, qualify leads and close more deals, 24/7 — even when you sleep.", badge: "AI CUSTOMER ASSISTANT", primary: "Open Inbox", primaryLink: "/dashboard/inbox", secondary: "Configure AI", secondaryLink: "/dashboard/automation", visual: "chat" },
+  { eyebrow: "SMART AUTOMATION", title: "Never miss a lead", highlight: "or a customer again.", description: "Automate repetitive questions, maintain your brand voice and keep conversations moving while your team focuses on growth.", badge: "INTELLIGENT AUTO-REPLIES", primary: "Explore Automation", primaryLink: "/dashboard/automation", secondary: "Train Your AI", secondaryLink: "/dashboard/knowledge", visual: "automation" },
+  { eyebrow: "ONE INBOX. EVERY CHANNEL.", title: "Bring every conversation", highlight: "into one workspace.", description: "Manage supported messaging channels from one central inbox and deliver a consistent customer experience.", badge: "MULTI-CHANNEL MESSAGING", primary: "View Integrations", primaryLink: "/dashboard/integrations", secondary: "View Conversations", secondaryLink: "/dashboard/inbox", visual: "channels" },
 ];
 
-const salesConversation = [
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:02 AM",
-    text: "Hello, I saw your premium business package on your website. I'm interested but I want to know more before buying.",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:02 AM",
-    text: "Hi Daniel! 👋 Thanks for reaching out. I'd be happy to help. Our Premium Package is designed for businesses that want to save time, improve customer service, and grow faster. May I ask what kind of business you're running?",
-  },
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:03 AM",
-    text: "I run a small online clothing store. I get a lot of WhatsApp messages daily, especially asking about prices, sizes and delivery.",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:03 AM",
-    text: "That sounds like a great fit for an AI assistant! 😊 Imagine having an assistant that helps you respond to those questions quickly, keeps conversations organized, and gives your customers a professional experience even when you're busy managing orders.",
-  },
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:04 AM",
-    text: "Interesting. But will it actually understand what my customers are asking? I don't want robotic replies.",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:04 AM",
-    text: "Absolutely understandable. The goal is to make replies sound natural and helpful, not robotic. You can guide the AI with your business information, preferred tone, product details, and customer service policies so its suggestions reflect your brand.",
-  },
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:05 AM",
-    text: "What if a customer asks something complicated or wants to negotiate?",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:05 AM",
-    text: "Good question! You stay in control. The AI can prepare a helpful response for you to review and edit before sending. For sensitive questions, special discounts, or unusual requests, you can step in personally.",
-  },
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:06 AM",
-    text: "Okay, how much is the Pro plan?",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:06 AM",
-    text: "Our Pro plan is $20 per month. It's designed for growing businesses and includes higher AI usage limits, brand voice customization, advanced conversation tools, and Sleep Mode features. You can also start with our free plan to explore the platform first.",
-  },
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:07 AM",
-    text: "Can I cancel if it doesn't work for my business?",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:07 AM",
-    text: "Of course. You should feel confident about the tools you use. You can explore the free plan first, and review your subscription settings before upgrading. There's no need to commit before you're ready.",
-  },
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:08 AM",
-    text: "Alright, you've convinced me. Let's start with the Pro plan. How do I get started?",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:08 AM",
-    text: "Wonderful, Daniel! 🎉 You can create your account in just a few steps. Once you're in, you can set up your business profile, add your frequently asked questions, customize your brand voice, and start preparing smarter replies. Welcome aboard!",
-  },
-  {
-    sender: "customer",
-    name: "Daniel",
-    time: "10:09 AM",
-    text: "Great! I'm signing up now. Thanks for explaining everything clearly.",
-  },
-  {
-    sender: "ai",
-    name: "AI Assistant",
-    time: "10:09 AM",
-    text: "You're very welcome, Daniel! We're excited to help your clothing business grow. If you need help getting started, just reach out. Here's to smarter conversations and more sales! 🚀",
-  },
-];
+const channelIcons: Record<string, typeof MessageSquare> = {
+  whatsapp: MessageSquare, instagram: Camera, facebook: Users, messenger: Contact,
+  telegram: Send, email: Mail, website: Globe, x: MessageSquare,
+};
+const channelColors: Record<string, string> = {
+  whatsapp: "green", instagram: "pink", facebook: "blue", messenger: "blue",
+  telegram: "cyan", email: "orange", website: "purple", x: "gray",
+};
+const zeroStats: DashboardStats = { conversations: 0, openConversations: 0, customers: 0, totalMessages: 0, aiReplies: 0, humanReplies: 0, activeChannels: 0 };
 
-const features = [
-  {
-    icon: "✦",
-    color: "purple",
-    title: "AI-powered replies",
-    description:
-      "Generate thoughtful, human-sounding responses in seconds. Understand customer intent and reply with confidence.",
-  },
-  {
-    icon: "◉",
-    color: "blue",
-    title: "One smart inbox",
-    description:
-      "Keep conversations organized in one workspace. Spend less time switching platforms and more time serving customers.",
-  },
-  {
-    icon: "◌",
-    color: "pink",
-    title: "Your brand voice",
-    description:
-      "Teach your AI how your business communicates. Get responses that sound like your brand, not a generic chatbot.",
-  },
-  {
-    icon: "⌁",
-    color: "orange",
-    title: "Sleep Mode",
-    description:
-      "Keep customers informed when you're away. Set your availability and let your assistant help handle routine messages.",
-  },
-  {
-    icon: "↗",
-    color: "green",
-    title: "Close more deals",
-    description:
-      "Turn customer questions into sales opportunities with timely responses, helpful follow-ups, and better conversations.",
-  },
-  {
-    icon: "▤",
-    color: "indigo",
-    title: "Smart insights",
-    description:
-      "Understand conversations, response times, and customer engagement with helpful analytics.",
-  },
-];
-
-const steps = [
-  {
-    number: "01",
-    title: "Connect your inbox",
-    description:
-      "Bring your customer messages together and organize conversations in one smart workspace.",
-  },
-  {
-    number: "02",
-    title: "Let AI understand",
-    description:
-      "Your AI assistant analyzes messages and uses your preferred tone and business knowledge to prepare helpful replies.",
-  },
-  {
-    number: "03",
-    title: "Reply and grow",
-    description:
-      "Review personalized reply suggestions, send responses faster, and turn conversations into opportunities.",
-  },
-];
-
-function BrandLogo() {
-  const { branding } = useBranding();
-  const companyName = branding.companyName?.trim() || "Your Business";
-  const logoUrl = branding.logoUrl;
-
-  return (
-    <Link href="/" className="brand-logo" aria-label={`${companyName} homepage`}>
-      {logoUrl ? (
-        <span className="brand-logo-image-frame">
-          <img
-            src={logoUrl}
-            alt={`${companyName} logo`}
-            className="brand-logo-image"
-          />
-        </span>
-      ) : (
-        <span className="brand-mark robot-brand-mark" aria-hidden="true">
-          <span>🤖</span>
-          <i />
-        </span>
-      )}
-      <span className="brand-word">{companyName}</span>
-    </Link>
-  );
+function formatChannel(channel: string) {
+  if (!channel) return "Messaging";
+  return channel.charAt(0).toUpperCase() + channel.slice(1);
+}
+function formatTime(date: string | null) {
+  if (!date) return "No activity yet";
+  const time = new Date(date);
+  if (Number.isNaN(time.getTime())) return "Unknown activity";
+  const mins = Math.floor((Date.now() - time.getTime()) / 60000);
+  if (mins < 0) return time.toLocaleDateString();
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1440) return `${Math.floor(mins / 60)}h ago`;
+  if (mins < 10080) return `${Math.floor(mins / 1440)}d ago`;
+  return time.toLocaleDateString();
 }
 
-function HeroInbox() {
-  const { branding } = useBranding();
-  const companyName = branding.companyName?.trim() || "Your Business";
-  const [messageIndex, setMessageIndex] = useState(0);
-  const [showAi, setShowAi] = useState(false);
-
-  const messages = [
-    {
-      customer: "Do you have this dress in medium size?",
-      ai: "Hi! 😊 Yes, medium is available. Would you like me to help you place an order?",
-    },
-    {
-      customer: "How much does delivery cost to Abuja?",
-      ai: "We can arrange delivery to Abuja! Please share your location so we can confirm the delivery fee.",
-    },
-    {
-      customer: "Can I get a discount if I buy three?",
-      ai: "Absolutely! I'd be happy to help you explore our bundle offer. Let me share the available options.",
-    },
-  ];
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setShowAi(false);
-      setMessageIndex((current) => (current + 1) % messages.length);
-    }, 5000);
-
-    return () => clearInterval(timer);
-  }, [messages.length]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShowAi(true), 1600);
-    return () => clearTimeout(timer);
-  }, [messageIndex]);
-
-  return (
-    <div className="hero-inbox-visual">
-      <div className="hero-inbox-glow" />
-
-      <div className="hero-inbox-card">
-        <div className="hero-inbox-top">
-          <div className="hero-inbox-dots">
-            <i />
-            <i />
-            <i />
-          </div>
-          <span>{companyName} Workspace</span>
-          <span className="hero-online">
-            <i /> Online
-          </span>
-        </div>
-
-        <div className="hero-inbox-layout">
-          <aside className="hero-inbox-sidebar">
-            <div className="hero-inbox-label">INBOX</div>
-
-            <div className="hero-inbox-person active">
-              <span className="hero-person-avatar pink">SJ</span>
-              <div>
-                <strong>Sarah Johnson</strong>
-                <small>Interested in premium...</small>
-              </div>
-              <span className="hero-unread">2</span>
-            </div>
-
-            <div className="hero-inbox-person">
-              <span className="hero-person-avatar blue">DW</span>
-              <div>
-                <strong>David Williams</strong>
-                <small>Delivery inquiry</small>
-              </div>
-            </div>
-
-            <div className="hero-inbox-person">
-              <span className="hero-person-avatar orange">MA</span>
-              <div>
-                <strong>Michelle Adams</strong>
-                <small>Order confirmation</small>
-              </div>
-            </div>
-
-            <div className="hero-inbox-person">
-              <span className="hero-person-avatar green">JO</span>
-              <div>
-                <strong>James Oliver</strong>
-                <small>Product question</small>
-              </div>
-            </div>
-          </aside>
-
-          <div className="hero-inbox-conversation">
-            <div className="hero-conversation-header">
-              <span className="hero-person-avatar pink">SJ</span>
-              <div>
-                <strong>Sarah Johnson</strong>
-                <small>WhatsApp · Customer</small>
-              </div>
-            </div>
-
-            <div className="hero-conversation-messages">
-              <div className="hero-chat-bubble customer">
-                Hi! I&apos;m interested in your premium package. Can you tell me more?
-              </div>
-
-              <div className="hero-chat-bubble customer animate-message">
-                {messages[messageIndex].customer}
-              </div>
-
-              {showAi ? (
-                <div className="hero-chat-bubble ai animate-message">
-                  <span className="hero-ai-label">
-                    <span className="hero-ai-icon">🤖</span>
-                    your AI assistant
-                  </span>
-                  {messages[messageIndex].ai}
-                </div>
-              ) : (
-                <div className="hero-chat-typing">
-                  <span className="hero-ai-icon">🤖</span>
-                  <div className="typing-dots">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="hero-inbox-compose">
-              <span>Write your reply...</span>
-              <button aria-label="Send demo reply">↗</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="hero-float-card hero-float-one">
-        <span className="hero-float-icon">✦</span>
-        <div>
-          <strong>AI reply ready</strong>
-          <small>Personalized in seconds</small>
-        </div>
-        <span className="hero-float-check">✓</span>
-      </div>
-
-      <div className="hero-float-card hero-float-two">
-        <span className="hero-float-icon green">↗</span>
-        <div>
-          <strong>Customer converted!</strong>
-          <small>Another opportunity won</small>
-        </div>
-      </div>
-    </div>
-  );
+function StatCard({ title, value, description, icon: Icon, tone, href }: {
+  title: string; value: number | string; description: string; icon: typeof MessageSquare;
+  tone: string; href: string;
+}) {
+  return <Link href={href} className="ov-stat">
+    <div className={`ov-stat-icon ${tone}`}><Icon size={22}/></div>
+    <div className="ov-stat-content"><strong>{value.toLocaleString?.() ?? value}</strong><span>{title}</span><small>{description}</small></div>
+    <ArrowUpRight className="ov-stat-arrow" size={16}/>
+  </Link>;
 }
 
-function SalesDemo() {
+function EmptyState({ icon: Icon, title, description, href, action }: {
+  icon: typeof MessageSquare; title: string; description: string; href: string; action: string;
+}) {
+  return <div className="ov-empty"><div className="ov-empty-icon"><Icon size={27}/></div><h3>{title}</h3><p>{description}</p><Link href={href} className="ov-button ov-button-primary">{action}<ArrowRight size={15}/></Link></div>;
+}
+
+export default function DashboardOverview() {
   const { branding } = useBranding();
-  const companyName = branding.companyName?.trim() || "Your Business";
-  const [visibleMessages, setVisibleMessages] = useState(1);
-  const [playing, setPlaying] = useState(true);
-  const [dealClosed, setDealClosed] = useState(false);
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [aiSettings, setAISettings] = useState<AISettings | null>(null);
+  const [stats, setStats] = useState<DashboardStats>(zeroStats);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [range, setRange] = useState("7");
 
-  useEffect(() => {
-    if (!playing) return;
+  const loadDashboard = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true); else setLoading(true);
+    setError("");
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Your session has expired. Please sign in again.");
 
-    const timer = setInterval(() => {
-      setVisibleMessages((current) => {
-        if (current >= salesConversation.length) {
-          setDealClosed(true);
-          setPlaying(false);
-          return current;
-        }
+      const { data: workspaceData, error: workspaceError } = await supabase
+        .from("workspaces").select("id, name").eq("owner_id", user.id).maybeSingle();
+      if (workspaceError) throw workspaceError;
 
-        return current + 1;
+      if (!workspaceData) {
+        setWorkspace(null); setStats(zeroStats); setConversations([]); setCustomers([]);
+        setChannels([]); setAISettings(null); return;
+      }
+      setWorkspace(workspaceData);
+      const workspaceId = workspaceData.id;
+
+      const [conversationResult, customerResult, messageResult, channelResult, aiResult] = await Promise.all([
+        supabase.from("conversations")
+          .select("id, channel, status, ai_enabled, human_takeover, last_message_at, created_at, customer_id")
+          .eq("workspace_id", workspaceId).order("last_message_at", { ascending: false, nullsFirst: false }).limit(10),
+        supabase.from("customers").select("id, full_name, email, channel")
+          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000),
+        supabase.from("messages")
+          .select("id, conversation_id, sender_type, message_text, delivery_status, ai_generated, created_at")
+          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000),
+        supabase.from("connected_channels_safe")
+          .select("id, channel, account_name, is_connected, is_enabled").eq("workspace_id", workspaceId),
+        supabase.from("ai_settings").select("business_name, ai_mode").eq("workspace_id", workspaceId).maybeSingle(),
+      ]);
+      if (conversationResult.error) throw conversationResult.error;
+      if (customerResult.error) throw customerResult.error;
+      if (messageResult.error) throw messageResult.error;
+      if (channelResult.error) throw channelResult.error;
+      if (aiResult.error) throw aiResult.error;
+
+      const conversationData = conversationResult.data || [];
+      const customerData = customerResult.data || [];
+      const messageData = messageResult.data || [];
+      const channelData = channelResult.data || [];
+      setConversations(conversationData); setCustomers(customerData); setChannels(channelData); setAISettings(aiResult.data);
+      setStats({
+        conversations: conversationData.length,
+        openConversations: conversationData.filter(c => c.status === "open").length,
+        customers: customerData.length,
+        totalMessages: messageData.length,
+        aiReplies: messageData.filter(m => m.sender_type === "ai" || m.ai_generated).length,
+        humanReplies: messageData.filter(m => m.sender_type === "agent").length,
+        activeChannels: channelData.filter(c => c.is_connected && c.is_enabled).length,
       });
-    }, 3500);
+    } catch (err) {
+      console.error("Overview dashboard error:", err);
+      setError(err instanceof Error ? err.message : "Unable to load your dashboard.");
+    } finally { setLoading(false); setRefreshing(false); }
+  }, [supabase]);
 
-    return () => clearInterval(timer);
-  }, [playing]);
-
-  const restart = () => {
-    setVisibleMessages(1);
-    setDealClosed(false);
-    setPlaying(true);
-  };
-
-  return (
-    <div className="sales-demo-shell">
-      <div className="sales-demo-window">
-        <div className="sales-demo-header">
-          <div className="sales-demo-brand">
-            <span className="demo-mini-logo">🤖</span>
-            <div>
-              <strong>{companyName}</strong>
-              <small>Sales conversation simulator</small>
-            </div>
-          </div>
-
-          <span className="sales-demo-live">
-            <i /> {playing ? "Live Demo" : "Demo Complete"}
-          </span>
-        </div>
-
-        <div className="sales-demo-customer">
-          <span className="sales-customer-avatar">D</span>
-          <div>
-            <strong>Daniel Morgan</strong>
-            <small>Potential customer · Online</small>
-          </div>
-          <span className="sales-demo-channel">Website Chat</span>
-        </div>
-
-        <div className="sales-demo-messages">
-          <div className="sales-demo-day">Today · Sales conversation</div>
-
-          {salesConversation.slice(0, visibleMessages).map((message, index) => (
-            <div
-              key={index}
-              className={`sales-message ${
-                message.sender === "ai" ? "sales-message-ai" : "sales-message-customer"
-              } animate-message`}
-            >
-              {message.sender === "ai" && (
-                <div className="sales-message-author">
-                  <span className="demo-mini-logo">🤖</span>
-                  <strong>{companyName}</strong>
-                  <span className="sales-ai-badge">AI ASSISTANT</span>
-                </div>
-              )}
-
-              {message.sender === "customer" && (
-                <div className="sales-message-author customer-author">
-                  <span className="sales-customer-avatar small">D</span>
-                  <strong>Daniel</strong>
-                </div>
-              )}
-
-              <p>{message.text}</p>
-              <small className="sales-message-time">{message.time}</small>
-            </div>
-          ))}
-
-          {playing && (
-            <div className="sales-ai-typing">
-              <span className="demo-mini-logo">🤖</span>
-              <div>
-                <small>AI assistant is preparing a response</small>
-                <span className="typing-dots">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
-            </div>
-          )}
-
-          {dealClosed && (
-            <div className="sales-deal-closed animate-message">
-              <span>✓</span>
-              <div>
-                <strong>Deal closed successfully!</strong>
-                <small>Customer decided to get started with the Pro plan.</small>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="sales-demo-footer">
-          <div className="sales-demo-footer-label">
-            <span className="demo-mini-logo">🤖</span>
-            <span>{companyName} is helping close this conversation</span>
-          </div>
-
-          <button onClick={restart}>
-            {dealClosed ? "↻ Replay conversation" : playing ? "Restart demo" : "Replay demo"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function LandingPage() {
-  const { branding } = useBranding();
-  const companyName = branding.companyName?.trim() || "Your Business";
-  const [slide, setSlide] = useState(0);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-
+  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
   useEffect(() => {
-    const timer = setInterval(() => {
-      setSlide((current) => (current + 1) % slides.length);
-    }, 6500);
+    if (!autoPlay) return;
+    const timer = window.setInterval(() => setSlideIndex(i => (i + 1) % slides.length), 7000);
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
 
-    return () => clearInterval(timer);
-  }, []);
+  const customerName = (id: string | null) => {
+    if (!id) return "Unknown customer";
+    const customer = customers.find(c => c.id === id);
+    return customer?.full_name || customer?.email || "Customer";
+  };
+  const currentSlide = slides[slideIndex];
+  const aiMode = aiSettings?.ai_mode === "full_auto" ? "Full auto-reply mode"
+    : aiSettings?.ai_mode === "suggestions_only" ? "Suggestions only mode"
+    : aiSettings?.ai_mode === "outside_hours" ? "Outside business hours mode" : "AI settings not configured";
 
-  const currentSlide = slides[slide];
+  if (loading) return <div className="ov-loading"><Loader2 className="animate-spin" size={30}/><p>Preparing your {branding.companyName || "business"} dashboard…</p></div>;
 
-  return (
-    <main
-      className="landing-page"
-      style={{
-        "--brand-primary": branding.primaryColor || "#6c4cff",
-        "--brand-secondary": branding.secondaryColor || "#20c5d8",
-      } as CSSProperties}
-    >
-      <header className="landing-header">
-        <div className="landing-header-inner">
-          <BrandLogo />
+  return <div className="sr-overview-page" style={{ "--brand-primary": branding.primaryColor, "--brand-secondary": branding.secondaryColor } as CSSProperties}>
+    <div className="ov-page-header">
+      <div><div className="ov-eyebrow"><Sparkles size={14}/> {(branding.companyName || "Your Business").toUpperCase()} WORKSPACE</div>
+        <h1>{workspace?.name ? `Welcome to ${workspace.name}` : `Welcome to ${branding.companyName || "your business"}`}</h1>
+        <p>Your conversations, automation and customer activity in one place.</p></div>
+      <div className="ov-header-actions"><div className="ov-search"><Search size={16}/><span>Search your workspace</span><kbd>⌘ K</kbd></div>
+        <button className="ov-icon-button" aria-label="Notifications"><Bell size={18}/><i/></button>
+        <button onClick={() => void loadDashboard(true)} disabled={refreshing} className="ov-button ov-button-light"><RefreshCw size={15} className={refreshing ? "animate-spin" : ""}/>Refresh</button></div>
+    </div>
+    {error && <div className="ov-error"><AlertCircle size={18}/><span>{error}</span><button onClick={() => void loadDashboard()}>Retry</button></div>}
 
-          <nav className={`landing-nav ${mobileMenu ? "mobile-open" : ""}`}>
-            <a href="#features" onClick={() => setMobileMenu(false)}>Features</a>
-            <a href="#how-it-works" onClick={() => setMobileMenu(false)}>How it works</a>
-            <a href="#sales-demo" onClick={() => setMobileMenu(false)}>Live demo</a>
-            <a href="#pricing" onClick={() => setMobileMenu(false)}>Pricing</a>
-            <a href="#faq" onClick={() => setMobileMenu(false)}>FAQ</a>
-          </nav>
+    <section className={`ov-hero ov-hero-${slideIndex}`} onMouseEnter={() => setAutoPlay(false)} onMouseLeave={() => setAutoPlay(true)}>
+      <div className="ov-hero-orb ov-orb-one"/><div className="ov-hero-orb ov-orb-two"/>
+      <div className="ov-hero-copy"><div className="ov-hero-badge"><Sparkles size={13}/>{currentSlide.badge}</div>
+        <small>{currentSlide.eyebrow}</small><h2>{currentSlide.title}<span>{currentSlide.highlight}</span></h2>
+        <p>{currentSlide.description}</p><div className="ov-hero-buttons">
+          <Link href={currentSlide.primaryLink} className="ov-button ov-button-white">{currentSlide.primary}<ArrowRight size={15}/></Link>
+          <Link href={currentSlide.secondaryLink} className="ov-button ov-button-glass">{currentSlide.secondary}<Settings size={15}/></Link>
+        </div></div>
+      <div className="ov-hero-visual"><div className="ov-float ov-float-wa"><MessageSquare size={23}/></div><div className="ov-float ov-float-ig"><Camera size={23}/></div><div className="ov-float ov-float-tg"><Send size={22}/></div><div className="ov-float ov-float-mail"><Mail size={22}/></div>
+        <div className="ov-robot"><div className="ov-robot-face"><i/><i/><b/></div><div className="ov-robot-body">{branding.logoUrl ? <img src={branding.logoUrl} alt={`${branding.companyName} logo`} className="ov-brand-logo" /> : <Bot size={20}/>}<span>{branding.companyName || "AI Assistant"}</span></div></div>
+        <div className="ov-chat-preview"><div className="ov-chat-top"><span className="ov-chat-avatar"><Bot size={17}/></span><div><strong>AI Assistant</strong><small>Online now</small></div><span className="ov-online-dot"/></div><div className="ov-chat-bubble">Hi! How can I help you today?</div><div className="ov-chat-bubble ov-chat-reply">I can help with that! ✨</div></div></div>
+      <button className="ov-slide-arrow ov-slide-left" onClick={() => setSlideIndex((slideIndex + slides.length - 1) % slides.length)} aria-label="Previous slide"><ChevronLeft size={19}/></button>
+      <button className="ov-slide-arrow ov-slide-right" onClick={() => setSlideIndex((slideIndex + 1) % slides.length)} aria-label="Next slide"><ChevronRight size={19}/></button>
+      <div className="ov-dots">{slides.map((_,i)=><button key={i} onClick={()=>setSlideIndex(i)} aria-label={`Slide ${i+1}`} className={i===slideIndex?"active":""}/>)}</div>
+    </section>
 
-          <div className="landing-header-actions">
-            <Link href="/login" className="login-link">Log in</Link>
-            <Link href="/signup" className="primary-button header-cta">
-              Get started <span>→</span>
-            </Link>
-          </div>
+    <div className="ov-stats-grid">
+      <StatCard title="Conversations" value={stats.conversations} description="Recent workspace conversations" icon={MessageSquare} tone="blue" href="/dashboard/inbox"/>
+      <StatCard title="Customers" value={stats.customers} description="Workspace contacts" icon={Users} tone="green" href="/dashboard/contacts"/>
+      <StatCard title="AI Replies" value={stats.aiReplies} description="AI-generated messages" icon={Bot} tone="purple" href="/dashboard/automation"/>
+      <StatCard title="Open Conversations" value={stats.openConversations} description="Marked as open" icon={Inbox} tone="orange" href="/dashboard/inbox"/>
+      <StatCard title="Connected Channels" value={stats.activeChannels} description="Enabled and connected" icon={Layers3} tone="pink" href="/dashboard/integrations"/>
+    </div>
 
-          <button
-            className={`mobile-menu-button ${mobileMenu ? "open" : ""}`}
-            onClick={() => setMobileMenu(!mobileMenu)}
-            aria-label="Toggle navigation"
-          >
-            <span />
-            <span />
-            <span />
-          </button>
-        </div>
-      </header>
-
-      <section className="landing-hero">
-        <div className="hero-grid-background" />
-        <div className="hero-orb hero-orb-one" />
-        <div className="hero-orb hero-orb-two" />
-
-        <div className="landing-container hero-container">
-          <div className="hero-copy">
-            <div className="hero-eyebrow">
-              <span>✦</span>
-              {currentSlide.badge}
-            </div>
-
-            <div className="hero-slideshow-content" key={slide}>
-              <h1>{currentSlide.title}</h1>
-              <p>{currentSlide.description}</p>
-            </div>
-
-            <div className="hero-actions">
-              <Link href="/signup" className="primary-button hero-primary">
-                {currentSlide.button} <span>→</span>
-              </Link>
-
-              <a href="#sales-demo" className="secondary-button">
-                <span className="play-icon">▶</span>
-                Watch how it works
-              </a>
-            </div>
-
-            <div className="hero-trust">
-              <div className="trust-avatars">
-                <span>A</span>
-                <span>M</span>
-                <span>J</span>
-                <span>K</span>
-              </div>
-
-              <div>
-                <div className="trust-stars">★★★★★</div>
-                <small>Smarter conversations start here</small>
-              </div>
-            </div>
-
-            <div className="hero-slide-controls">
-              {slides.map((item, index) => (
-                <button
-                  key={item.badge}
-                  onClick={() => setSlide(index)}
-                  className={index === slide ? "active" : ""}
-                  aria-label={`Go to slide ${index + 1}`}
-                >
-                  <span />
-                </button>
-              ))}
-              <small>0{slide + 1} / 0{slides.length}</small>
-            </div>
-          </div>
-
-          <div className="hero-visual">
-            <HeroInbox />
-          </div>
-        </div>
-
-        <div className="hero-bottom-label">
-          <span>✦</span> YOUR SMARTER CUSTOMER SUPPORT STARTS HERE
-        </div>
+    <div className="ov-main-grid">
+      <section className="ov-panel ov-recent"><div className="ov-panel-heading"><div><h2>Recent Conversations</h2><p>Latest customer activity from your workspace.</p></div><Link href="/dashboard/inbox" className="ov-text-link">View inbox <ArrowRight size={14}/></Link></div>
+        {conversations.length===0 ? <EmptyState icon={MessageSquare} title="No conversations yet" description="Connect a messaging channel to start receiving customer conversations for your business." href="/dashboard/integrations" action="Connect a channel"/> :
+        <div className="ov-conversation-list">{conversations.slice(0,7).map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;return <Link key={c.id} href={`/dashboard/inbox?conversation=${c.id}`} className="ov-conversation-row">
+          <div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={19}/></div><div className="ov-conversation-copy"><strong>{customerName(c.customer_id)}</strong><p>{formatChannel(c.channel)} · {formatTime(c.last_message_at)}</p></div>
+          <div className="ov-conversation-status"><span className={`ov-status-pill ${c.status==="open"?"open":c.status==="needs_human"?"human":"closed"}`}>{c.status==="needs_human"?"Needs human":c.status||"Unknown"}</span>{c.human_takeover?<small className="human">Human takeover</small>:c.ai_enabled?<small className="ai">AI enabled</small>:null}</div><ArrowUpRight size={14} className="ov-row-arrow"/></Link>})}</div>}
       </section>
-
-      <section className="landing-trust-section">
-        <div className="landing-container trust-section-inner">
-          <p>BUILT FOR BUSINESSES THAT VALUE EVERY CONVERSATION</p>
-          <div className="trust-benefits">
-            <span>✦ Faster responses</span>
-            <span>◉ Smarter conversations</span>
-            <span>↗ Better customer experiences</span>
-            <span>⌁ Less repetitive work</span>
-          </div>
-        </div>
+      <section className="ov-panel ov-activity"><div className="ov-panel-heading"><div><h2>Message Activity</h2><p>Messaging performance snapshot</p></div><select value={range} onChange={e=>setRange(e.target.value)} className="ov-select"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
+        <div className="ov-chart"><div className="ov-chart-y"><span>1,000</span><span>750</span><span>500</span><span>250</span><span>0</span></div><svg viewBox="0 0 420 190" preserveAspectRatio="none" role="img" aria-label="Illustrative message activity chart"><defs><linearGradient id="ov-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5578ff" stopOpacity=".35"/><stop offset="100%" stopColor="#5578ff" stopOpacity=".02"/></linearGradient></defs>{[18,57,96,135,174].map(y=><line key={y} x1="0" y1={y} x2="420" y2={y} stroke="#edf1fa" strokeDasharray="3 4"/>)}<path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52 L420 180 L0 180 Z" fill="url(#ov-chart-fill)"/><path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52" fill="none" stroke="#5578ff" strokeWidth="3"/><circle cx="345" cy="40" r="6" fill="#5578ff" stroke="white" strokeWidth="3"/></svg><div className="ov-chart-tooltip">{stats.totalMessages.toLocaleString()} messages</div></div><div className="ov-chart-x"><span>Day 1</span><span>Day 2</span><span>Day 3</span><span>Day 4</span><span>Day 5</span><span>Day 6</span><span>Today</span></div>
+        <div className="ov-chart-summary"><div><small>Messages loaded</small><strong>{stats.totalMessages.toLocaleString()}</strong></div><div><small>AI reply share</small><strong>{stats.totalMessages?Math.round(stats.aiReplies/stats.totalMessages*100):0}%</strong></div></div>
       </section>
-
-      <section className="landing-features section-spacing" id="features">
-        <div className="landing-container">
-          <div className="section-heading reveal-on-scroll">
-            <span className="section-eyebrow">MEET YOUR AI ASSISTANT</span>
-            <h2>
-              Customer support,
-              <br />
-              <span>without the busywork.</span>
-            </h2>
-            <p>
-              Everything you need to manage conversations, respond with confidence,
-              and build stronger customer relationships.
-            </p>
-          </div>
-
-          <div className="features-grid">
-            {features.map((feature, index) => (
-              <article
-                key={feature.title}
-                className={`feature-card reveal-on-scroll delay-${index + 1}`}
-              >
-                <div className={`feature-icon ${feature.color}`}>{feature.icon}</div>
-                <h3>{feature.title}</h3>
-                <p>{feature.description}</p>
-                <a href="#sales-demo" className="feature-link">
-                  Explore feature <span>→</span>
-                </a>
-              </article>
-            ))}
-          </div>
-        </div>
+      <section className="ov-panel ov-ai-panel"><div className="ov-panel-heading"><div><h2>AI Assistant</h2><p>Workspace AI configuration</p></div><span className={`ov-status-pill ${aiSettings?"open":"human"}`}>{aiSettings?"Configured":"Setup needed"}</span></div>
+        <div className="ov-ai-profile"><div className="ov-ai-avatar"><Bot size={27}/><i/></div><div><strong>{aiSettings?.business_name||"Your AI Assistant"}</strong><small>{aiMode}</small></div></div>
+        <div className="ov-ai-state"><span><ShieldCheck size={17}/> AI configuration</span><b className={aiSettings?"configured":"not-configured"}>{aiSettings?"Ready":"Not configured"}</b></div>
+        <Link href="/dashboard/automation" className="ov-button ov-button-primary ov-full-button">Configure AI Assistant <ArrowRight size={15}/></Link>
+        <div className="ov-ai-metrics"><div><span><Bot size={16}/>AI replies</span><strong>{stats.aiReplies.toLocaleString()}</strong></div><div><span><Headphones size={16}/>Human replies</span><strong>{stats.humanReplies.toLocaleString()}</strong></div></div>
       </section>
+    </div>
 
-      <section className="landing-demo-section section-spacing" id="sales-demo">
-        <div className="landing-container">
-          <div className="section-heading reveal-on-scroll">
-            <span className="section-eyebrow">SEE AI IN ACTION</span>
-            <h2>
-              From first question
-              <br />
-              <span>to a successful deal.</span>
-            </h2>
-            <p>
-              Watch an AI assistant guide a customer through a complete sales
-              conversation, answer questions, build trust, and help close the deal.
-            </p>
-          </div>
-
-          <SalesDemo />
-
-          <div className="sales-demo-caption">
-            <span>✦</span>
-            A sample AI-assisted sales conversation. Actual responses depend on your
-            business information and AI configuration.
-          </div>
-        </div>
+    <div className="ov-bottom-grid">
+      <section className="ov-panel ov-channels"><div className="ov-panel-heading"><div><h2>Connected Channels</h2><p>Messaging accounts configured in your workspace.</p></div><Link href="/dashboard/integrations" className="ov-text-link">Manage <ArrowRight size={14}/></Link></div>
+        {channels.length===0?<EmptyState icon={Plug} title="No channels configured" description="Connect supported platforms to bring conversations into your business workspace." href="/dashboard/integrations" action="Explore integrations"/>:<div className="ov-channel-grid">{channels.map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;const connected=c.is_connected&&c.is_enabled;return <div className="ov-channel-card" key={c.id}><div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={21}/></div><strong>{formatChannel(c.channel)}</strong><small>{c.account_name||"Messaging account"}</small><span className={connected?"connected":"disconnected"}><i/>{connected?"Connected":"Inactive"}</span></div>})}</div>}
       </section>
-
-      <section className="landing-workflow section-spacing" id="how-it-works">
-        <div className="landing-container">
-          <div className="workflow-layout">
-            <div className="workflow-copy reveal-on-scroll">
-              <span className="section-eyebrow">SIMPLE. SMART. SEAMLESS.</span>
-              <h2>
-                Three steps.
-                <br />
-                <span>Better conversations.</span>
-              </h2>
-              <p>
-                You don&apos;t need a complicated setup to give your customers a better
-                experience.
-              </p>
-              <Link href="/signup" className="primary-button">
-                Get started today <span>→</span>
-              </Link>
-            </div>
-
-            <div className="workflow-steps">
-              {steps.map((step, index) => (
-                <article
-                  key={step.number}
-                  className={`workflow-step reveal-on-scroll delay-${index + 1}`}
-                >
-                  <span className="workflow-number">{step.number}</span>
-                  <div>
-                    <h3>{step.title}</h3>
-                    <p>{step.description}</p>
-                  </div>
-                  <span className="workflow-arrow">↗</span>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-sleep-mode section-spacing" id="sleep-mode">
-        <div className="landing-container sleep-mode-layout">
-          <div className="sleep-mode-visual reveal-on-scroll">
-            <div className="sleep-card">
-              <div className="sleep-card-top">
-                <BrandLogo />
-                <span className="sleep-status"><i /> Sleep Mode Active</span>
-              </div>
-
-              <div className="sleep-moon">☾</div>
-              <h3>Rest easy.</h3>
-              <p>Your AI assistant is helping keep conversations moving.</p>
-
-              <div className="sleep-activity">
-                <span>Customer messages handled</span>
-                <strong>24</strong>
-                <div className="sleep-progress"><span /></div>
-                <small>While you were away</small>
-              </div>
-
-              <div className="sleep-notification">
-                <span className="demo-mini-logo">🤖</span>
-                <div>
-                  <strong>{companyName}</strong>
-                  <small>Customer updated successfully ✦</small>
-                </div>
-                <span className="floating-check">✓</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="sleep-mode-copy reveal-on-scroll">
-            <span className="section-eyebrow">INTRODUCING SLEEP MODE</span>
-            <h2>
-              Your business never sleeps.
-              <br />
-              <span>Even when you do.</span>
-            </h2>
-            <p>
-              Set your availability and let your AI assistant help customers while
-              you&apos;re away. Keep conversations moving without being glued to your inbox.
-            </p>
-
-            <ul className="sleep-benefits">
-              <li>✓ Smart away messages</li>
-              <li>✓ Always-on customer communication</li>
-              <li>✓ More time for what matters</li>
-            </ul>
-
-            <Link href="/signup" className="primary-button">
-              Meet your AI assistant <span>→</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-pricing section-spacing" id="pricing">
-        <div className="landing-container">
-          <div className="section-heading reveal-on-scroll">
-            <span className="section-eyebrow">SIMPLE PRICING</span>
-            <h2>
-              Start smarter.
-              <br />
-              <span>Scale when you&apos;re ready.</span>
-            </h2>
-            <p>Choose the plan that fits your business and your ambitions.</p>
-          </div>
-
-          <div className="pricing-grid">
-            <article className="pricing-card reveal-on-scroll">
-              <span className="pricing-label">STARTER</span>
-              <h3>Free</h3>
-              <p>Explore a smarter way to manage customer conversations.</p>
-              <ul>
-                <li>✓ AI reply suggestions</li>
-                <li>✓ Basic inbox workspace</li>
-                <li>✓ Limited monthly usage</li>
-                <li>✓ Essential conversation tools</li>
-              </ul>
-              <Link href="/signup" className="secondary-button pricing-button">
-                Get started free <span>→</span>
-              </Link>
-            </article>
-
-            <article className="pricing-card pricing-featured reveal-on-scroll delay-1">
-              <div className="pricing-popular">MOST POPULAR</div>
-              <span className="pricing-label">PRO</span>
-              <h3>$20 <small>/ month</small></h3>
-              <p>For growing businesses ready to work smarter.</p>
-              <ul>
-                <li>✓ Everything in Starter</li>
-                <li>✓ Higher AI usage limits</li>
-                <li>✓ Brand voice customization</li>
-                <li>✓ Advanced conversation tools</li>
-                <li>✓ Sleep Mode features</li>
-              </ul>
-              <Link href="/signup" className="primary-button pricing-button">
-                Choose Pro <span>→</span>
-              </Link>
-            </article>
-
-            <article className="pricing-card reveal-on-scroll delay-2">
-              <span className="pricing-label">BUSINESS</span>
-              <h3>$45 <small>/ month</small></h3>
-              <p>For teams managing more conversations every day.</p>
-              <ul>
-                <li>✓ Everything in Pro</li>
-                <li>✓ Team workspace features</li>
-                <li>✓ Advanced analytics</li>
-                <li>✓ Business automation tools</li>
-                <li>✓ Priority support</li>
-              </ul>
-              <Link href="/signup" className="secondary-button pricing-button">
-                Choose Business <span>→</span>
-              </Link>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-faq section-spacing" id="faq">
-        <div className="landing-container faq-layout">
-          <div className="faq-heading reveal-on-scroll">
-            <span className="section-eyebrow">GOT QUESTIONS?</span>
-            <h2>
-              We&apos;ve got
-              <br />
-              <span>answers.</span>
-            </h2>
-            <p>Everything you need to know before getting started.</p>
-          </div>
-
-          <div className="faq-list reveal-on-scroll">
-            {[
-              {
-                question: "What is this AI assistant?",
-                answer:
-                  "This platform is a customer conversation assistant designed to help businesses respond faster, organize messages, and create thoughtful AI-assisted replies.",
-              },
-              {
-                question: "Does the AI send messages automatically?",
-                answer:
-                  "Reply suggestions can be reviewed and edited before sending. Automatic messaging depends on your configured features, integrations, and business rules.",
-              },
-              {
-                question: "Can I customize the way my AI responds?",
-                answer:
-                  "The platform is designed to support brand voice customization so your replies can reflect your business tone, style, and customer service approach.",
-              },
-              {
-                question: "Can I start for free?",
-                answer:
-                  "Yes. The Starter plan is designed to let you explore the platform before deciding whether to upgrade.",
-              },
-              {
-                question: "Can I use this platform on my phone?",
-                answer:
-                  "The landing page and workspace are designed to be responsive across desktop, tablet, and mobile devices.",
-              },
-            ].map((faq, index) => (
-              <div className="faq-item" key={faq.question}>
-                <button
-                  className={openFaq === index ? "faq-open" : ""}
-                  onClick={() => setOpenFaq(openFaq === index ? null : index)}
-                >
-                  {faq.question}
-                  <span>{openFaq === index ? "−" : "+"}</span>
-                </button>
-
-                {openFaq === index && (
-                  <div className="faq-answer animate-message">
-                    <p>{faq.answer}</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-final-cta">
-        <div className="cta-background-orb" />
-        <div className="landing-container cta-content reveal-on-scroll">
-          <span className="section-eyebrow">YOUR NEXT CONVERSATION CAN BE BETTER</span>
-          <h2>
-            Ready to give your
-            <br />
-            <span>inbox a brain?</span>
-          </h2>
-          <p>
-            Start smarter conversations today. Let your AI assistant help your business
-            grow one reply at a time.
-          </p>
-
-          <div className="cta-actions">
-            <Link href="/signup" className="cta-white-button">
-              Start for free <span>→</span>
-            </Link>
-            <a href="#sales-demo" className="cta-outline-button">
-              Explore the demo
-            </a>
-          </div>
-
-          <small>No complicated setup. Start exploring today.</small>
-        </div>
-      </section>
-
-      <footer className="landing-footer">
-        <div className="landing-container footer-main">
-          <div className="footer-brand">
-            <BrandLogo />
-            <p>
-              Smarter customer conversations.
-              <br />
-              Better business experiences.
-            </p>
-          </div>
-
-          <div className="footer-links">
-            <div>
-              <strong>Product</strong>
-              <a href="#features">Features</a>
-              <a href="#how-it-works">How it works</a>
-              <a href="#pricing">Pricing</a>
-            </div>
-
-            <div>
-              <strong>Explore</strong>
-              <a href="#sales-demo">Sales demo</a>
-              <a href="#sleep-mode">Sleep Mode</a>
-              <a href="#faq">FAQs</a>
-            </div>
-
-            <div>
-              <strong>Account</strong>
-              <Link href="/login">Log in</Link>
-              <Link href="/signup">Get started</Link>
-            </div>
-          </div>
-        </div>
-
-        <div className="landing-container footer-bottom">
-          <span>© {new Date().getFullYear()} {companyName}. All rights reserved.</span>
-          <span>Built for better conversations. ✦</span>
-        </div>
-      </footer>
-    </main>
-  );
+      <section className="ov-panel ov-quick"><div className="ov-panel-heading"><div><h2>Quick Actions</h2><p>Jump into your key workspace tools.</p></div></div><div className="ov-quick-grid">
+        <Link href="/dashboard/automation" className="ov-quick-card blue"><Zap size={23}/><strong>Automate Replies</strong><small>Set response rules</small></Link>
+        <Link href="/dashboard/knowledge" className="ov-quick-card purple"><BookOpen size={23}/><strong>Train Your AI</strong><small>Add business knowledge</small></Link>
+        <Link href="/dashboard/integrations" className="ov-quick-card green"><CirclePlus size={23}/><strong>Add Channel</strong><small>Connect a platform</small></Link>
+        <Link href="/dashboard/team" className="ov-quick-card orange"><Users size={23}/><strong>Invite Team</strong><small>Collaborate together</small></Link>
+      </div></section>
+    </div>
+    <section className="ov-footer-cta"><div className="ov-footer-icon"><TrendingUp size={24}/></div><div><h2>Ready to improve your customer experience?</h2><p>Teach your assistant about your business, connect messaging channels and configure automated responses.</p></div><div className="ov-footer-actions"><Link href="/dashboard/knowledge" className="ov-button ov-button-primary">Train your AI <ArrowRight size={15}/></Link><Link href="/dashboard/settings" className="ov-button ov-button-light"><Settings size={15}/>Settings</Link></div></section>
+    <footer className="ov-footer"><span>{branding.companyName || "Your Business"} · Intelligent customer messaging</span><Link href="/dashboard/help"><CircleHelp size={14}/> Help & Support</Link></footer>
+  </div>;
 }
-
-/* INSTALLATION BRAND LOGO: responsive fixed frame, source-image aspect ratio preserved */

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import "./overview.css";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useBranding } from "@/lib/installation/use-branding";
 import {
