@@ -3856,3 +3856,74 @@ select:focus-visible {
  .sr-overview-page .ov-quick-grid { grid-template-columns:1fr 1fr; }
  .sr-overview-page .ov-footer-actions { width:100%; }
 }
+
+
+/* =========================================================
+   FINAL OVERVIEW WORKSPACE WIDTH + GRID CORRECTION
+   Uses the full space beside the sidebar; removes centered/max-width
+   constraints that were leaving the dashboard narrow with empty space.
+   Scoped only to the Overview route.
+   ========================================================= */
+.sr-dashboard-main { min-width:0 !important; }
+.sr-dashboard-content { min-width:0 !important; padding:20px 22px !important; }
+.sr-overview-page {
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  padding:0 !important;
+  margin:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:14px !important;
+}
+.sr-overview-page > .mx-auto {
+  width:100% !important;
+  max-width:none !important;
+  min-width:0 !important;
+  margin:0 !important;
+}
+.sr-overview-page .ov-page-header { margin:0 !important; }
+.sr-overview-page .ov-hero { width:100% !important; min-height:205px !important; height:clamp(205px,18vw,250px) !important; }
+.sr-overview-page .ov-stats-grid { width:100% !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:10px !important; }
+.sr-overview-page .ov-main-grid {
+  width:100% !important;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(250px,.9fr) !important;
+  gap:12px !important;
+  align-items:stretch !important;
+}
+.sr-overview-page .ov-panel { min-width:0 !important; padding:14px !important; }
+.sr-overview-page .ov-recent,
+.sr-overview-page .ov-activity,
+.sr-overview-page .ov-insights,
+.sr-overview-page .ov-ai-panel { grid-column:auto !important; grid-row:auto !important; }
+.sr-overview-page .ov-bottom-grid {
+  width:100% !important;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) !important;
+  gap:12px !important;
+}
+.sr-overview-page .ov-footer-cta { width:100% !important; }
+.sr-overview-page .ov-stat { min-height:76px !important; padding:10px !important; gap:8px !important; }
+.sr-overview-page .ov-stat-content strong { font-size:18px !important; }
+.sr-overview-page .ov-stat-content span { font-size:10px !important; }
+.sr-overview-page .ov-stat-content small { font-size:9px !important; }
+.sr-overview-page .ov-panel-heading h2 { font-size:13px !important; }
+.sr-overview-page .ov-panel-heading p { font-size:9px !important; }
+@media (max-width:1450px) {
+  .sr-dashboard-content { padding:18px !important; }
+  .sr-overview-page .ov-main-grid { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(225px,.85fr) !important; gap:10px !important; }
+  .sr-overview-page .ov-stats-grid { gap:8px !important; }
+  .sr-overview-page .ov-stat { padding:9px !important; }
+}
+@media (max-width:1120px) {
+  .sr-overview-page .ov-main-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; }
+  .sr-overview-page .ov-insights { grid-column:1/-1 !important; }
+  .sr-overview-page .ov-stats-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
+}
+@media (max-width:760px) {
+  .sr-dashboard-content { padding:14px !important; }
+  .sr-overview-page .ov-main-grid,
+  .sr-overview-page .ov-bottom-grid { grid-template-columns:minmax(0,1fr) !important; }
+  .sr-overview-page .ov-insights { grid-column:auto !important; }
+  .sr-overview-page .ov-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .sr-overview-page .ov-hero { height:auto !important; min-height:230px !important; }
+}
