@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { requireInstallation } from "@/lib/installation/guard";
 
 export default async function DashboardServerLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   await requireInstallation();
 

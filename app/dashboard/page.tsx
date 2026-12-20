@@ -1,1310 +1,245 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
+import Link from "next/link";
+import "./overview.css";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useBranding } from "@/lib/installation/use-branding";
 import {
-  AlertCircle,
-  ArrowUpRight,
-  Activity,
-  MessageSquareText,
-  Clock3,
-  Users,
-  Workflow,
-  WandSparkles,
-  Bot,
-  Check,
-  ChevronDown,
-  Loader2,
-  Pause,
-  Play,
-  Plus,
-  Search,
-  Settings2,
-  ShieldCheck,
-  Sparkles,
-  Trash2,
-  Zap,
-  X,
+  MessageSquare, Users, Bot, Zap, ArrowUpRight, ArrowRight, Inbox, Brain,
+  Plug, Settings, Sparkles, Loader2, RefreshCw, ChevronLeft, ChevronRight,
+  CheckCircle2, Clock3, Activity, ShieldCheck, Headphones, Camera, Send,
+  Mail, Globe, TrendingUp, CircleHelp, AlertCircle, Contact,
+  Search, Bell, Layers3, BookOpen, CirclePlus
 } from "lucide-react";
 
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import "./automation.css";
-
-type AutomationRule = {
-  id: string;
-  workspace_id: string;
-  name: string;
-  description: string | null;
-  trigger_type: string;
-  trigger_value: string | null;
-  action_type: string;
-  action_value: string | null;
-  is_active: boolean;
-  created_at: string;
+type Workspace = { id: string; name: string };
+type Conversation = {
+  id: string; channel: string; status: string; ai_enabled: boolean;
+  human_takeover: boolean; last_message_at: string | null; created_at: string;
+  customer_id: string | null;
+};
+type Customer = { id: string; full_name: string | null; email: string | null; channel: string | null };
+type Message = {
+  id: string; conversation_id: string; sender_type: string; message_text: string;
+  delivery_status: string; ai_generated: boolean; created_at: string;
+};
+type Channel = { id: string; channel: string; account_name: string | null; is_connected: boolean; is_enabled: boolean };
+type AISettings = { business_name: string | null; ai_mode: string | null };
+type DashboardStats = {
+  conversations: number; openConversations: number; customers: number;
+  totalMessages: number; aiReplies: number; humanReplies: number; activeChannels: number;
 };
 
-type AISettings = {
-  business_name: string;
-  business_description: string;
-  brand_voice: string;
-  system_instructions: string;
-  ai_mode: "full_auto" | "suggestions_only" | "outside_hours";
-};
-
-const defaultAISettings: AISettings = {
-  business_name: "",
-  business_description: "",
-  brand_voice: "Friendly and professional",
-  system_instructions:
-    "Answer customers clearly and accurately. Never invent business information. Escalate complex or sensitive requests to a human agent.",
-  ai_mode: "full_auto",
-};
-
-const triggerOptions = [
-  { value: "keyword", label: "Message contains keyword" },
-  { value: "first_message", label: "First message from customer" },
-  { value: "outside_hours", label: "Message outside business hours" },
-  { value: "unanswered", label: "Customer message unanswered" },
+const slides = [
+  { eyebrow: "YOUR BUSINESS NEVER SLEEPS", title: "Turn every message", highlight: "into a paying customer.", description: "Let AI handle customer conversations, answer questions, qualify leads and close more deals, 24/7 — even when you sleep.", badge: "AI CUSTOMER ASSISTANT", primary: "Open Inbox", primaryLink: "/dashboard/inbox", secondary: "Configure AI", secondaryLink: "/dashboard/automation", visual: "chat" },
+  { eyebrow: "SMART AUTOMATION", title: "Never miss a lead", highlight: "or a customer again.", description: "Automate repetitive questions, maintain your brand voice and keep conversations moving while your team focuses on growth.", badge: "INTELLIGENT AUTO-REPLIES", primary: "Explore Automation", primaryLink: "/dashboard/automation", secondary: "Train Your AI", secondaryLink: "/dashboard/knowledge", visual: "automation" },
+  { eyebrow: "ONE INBOX. EVERY CHANNEL.", title: "Bring every conversation", highlight: "into one workspace.", description: "Manage supported messaging channels from one central inbox and deliver a consistent customer experience.", badge: "MULTI-CHANNEL MESSAGING", primary: "View Integrations", primaryLink: "/dashboard/integrations", secondary: "View Conversations", secondaryLink: "/dashboard/inbox", visual: "channels" },
 ];
 
-const actionOptions = [
-  { value: "ai_reply", label: "Let AI generate a reply" },
-  { value: "send_message", label: "Send a predefined message" },
-  { value: "handover", label: "Assign to human agent" },
-];
+const channelIcons: Record<string, typeof MessageSquare> = {
+  whatsapp: MessageSquare, instagram: Camera, facebook: Users, messenger: Contact,
+  telegram: Send, email: Mail, website: Globe, x: MessageSquare,
+};
+const channelColors: Record<string, string> = {
+  whatsapp: "green", instagram: "pink", facebook: "blue", messenger: "blue",
+  telegram: "cyan", email: "orange", website: "purple", x: "gray",
+};
+const zeroStats: DashboardStats = { conversations: 0, openConversations: 0, customers: 0, totalMessages: 0, aiReplies: 0, humanReplies: 0, activeChannels: 0 };
 
-function cn(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
+function formatChannel(channel: string) {
+  if (!channel) return "Messaging";
+  return channel.charAt(0).toUpperCase() + channel.slice(1);
+}
+function formatTime(date: string | null) {
+  if (!date) return "No activity yet";
+  const time = new Date(date);
+  if (Number.isNaN(time.getTime())) return "Unknown activity";
+  const mins = Math.floor((Date.now() - time.getTime()) / 60000);
+  if (mins < 0) return time.toLocaleDateString();
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1440) return `${Math.floor(mins / 60)}h ago`;
+  if (mins < 10080) return `${Math.floor(mins / 1440)}d ago`;
+  return time.toLocaleDateString();
 }
 
-function Switch({
-  checked,
-  onChange,
-  disabled = false,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
+function StatCard({ title, value, description, icon: Icon, tone, href }: {
+  title: string; value: number | string; description: string; icon: typeof MessageSquare;
+  tone: string; href: string;
 }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative h-6 w-11 rounded-full transition-colors",
-        checked ? "bg-violet-600" : "bg-slate-300",
-        disabled && "cursor-not-allowed opacity-50"
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-1 h-4 w-4 rounded-full bg-white shadow transition-transform",
-          checked ? "translate-x-6" : "translate-x-1"
-        )}
-      />
-    </button>
-  );
+  return <Link href={href} className="ov-stat">
+    <div className={`ov-stat-icon ${tone}`}><Icon size={22}/></div>
+    <div className="ov-stat-content"><strong>{value.toLocaleString?.() ?? value}</strong><span>{title}</span><small>{description}</small></div>
+    <ArrowUpRight className="ov-stat-arrow" size={16}/>
+  </Link>;
 }
 
-function Badge({
-  children,
-  color = "purple",
-}: {
-  children: ReactNode;
-  color?: "purple" | "green" | "gray" | "orange";
+function EmptyState({ icon: Icon, title, description, href, action }: {
+  icon: typeof MessageSquare; title: string; description: string; href: string; action: string;
 }) {
-  const colors = {
-    purple: "bg-violet-50 text-violet-700 border-violet-100",
-    green: "bg-emerald-50 text-emerald-700 border-emerald-100",
-    gray: "bg-slate-100 text-slate-600 border-slate-200",
-    orange: "bg-orange-50 text-orange-700 border-orange-100",
-  };
-
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-        colors[color]
-      )}
-    >
-      {children}
-    </span>
-  );
+  return <div className="ov-empty"><div className="ov-empty-icon"><Icon size={27}/></div><h3>{title}</h3><p>{description}</p><Link href={href} className="ov-button ov-button-primary">{action}<ArrowRight size={15}/></Link></div>;
 }
 
-function Modal({
-  open,
-  onClose,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  if (!open) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export default function AutomationPage() {
-  const [supabase] = useState(() => createSupabaseBrowserClient());
-
-  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-  const [rules, setRules] = useState<AutomationRule[]>([]);
-  const [aiSettings, setAISettings] =
-    useState<AISettings>(defaultAISettings);
-
+export default function DashboardOverview() {
+  const { branding } = useBranding();
+  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [settingsSaving, setSettingsSaving] = useState(false);
-
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [aiSettings, setAISettings] = useState<AISettings | null>(null);
+  const [stats, setStats] = useState<DashboardStats>(zeroStats);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [range, setRange] = useState("7");
 
-  const [search, setSearch] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [editingRule, setEditingRule] = useState<AutomationRule | null>(null);
-
-  const [ruleForm, setRuleForm] = useState({
-    name: "",
-    description: "",
-    trigger_type: "keyword",
-    trigger_value: "",
-    action_type: "ai_reply",
-    action_value: "",
-    is_active: true,
-  });
-
-  const [showSettings, setShowSettings] = useState(false);
-
-  const notify = (message: string, isError = false) => {
-    setSuccess(isError ? "" : message);
-    setError(isError ? message : "");
-
-    window.setTimeout(() => {
-      setSuccess("");
-      setError("");
-    }, 4500);
-  };
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadDashboard = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true); else setLoading(true);
     setError("");
-
     try {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Your session has expired. Please sign in again.");
 
-      if (authError) throw authError;
-
-      if (!user) {
-        throw new Error("Your session has expired. Please sign in again.");
-      }
-
-      const { data: workspace, error: workspaceError } = await supabase
-        .from("workspaces")
-        .select("id")
-        .eq("owner_id", user.id)
-        .maybeSingle();
-
+      const { data: workspaceData, error: workspaceError } = await supabase
+        .from("workspaces").select("id, name").eq("owner_id", user.id).maybeSingle();
       if (workspaceError) throw workspaceError;
 
-      if (!workspace) {
-        throw new Error("No workspace was found for your account.");
+      if (!workspaceData) {
+        setWorkspace(null); setStats(zeroStats); setConversations([]); setCustomers([]);
+        setChannels([]); setAISettings(null); return;
       }
+      setWorkspace(workspaceData);
+      const workspaceId = workspaceData.id;
 
-      setWorkspaceId(workspace.id);
+      const [conversationResult, customerResult, messageResult, channelResult, aiResult] = await Promise.all([
+        supabase.from("conversations")
+          .select("id, channel, status, ai_enabled, human_takeover, last_message_at, created_at, customer_id")
+          .eq("workspace_id", workspaceId).order("last_message_at", { ascending: false, nullsFirst: false }).limit(10),
+        supabase.from("customers").select("id, full_name, email, channel")
+          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000),
+        supabase.from("messages")
+          .select("id, conversation_id, sender_type, message_text, delivery_status, ai_generated, created_at")
+          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000),
+        supabase.from("connected_channels_safe")
+          .select("id, channel, account_name, is_connected, is_enabled").eq("workspace_id", workspaceId),
+        supabase.from("ai_settings").select("business_name, ai_mode").eq("workspace_id", workspaceId).maybeSingle(),
+      ]);
+      if (conversationResult.error) throw conversationResult.error;
+      if (customerResult.error) throw customerResult.error;
+      if (messageResult.error) throw messageResult.error;
+      if (channelResult.error) throw channelResult.error;
+      if (aiResult.error) throw aiResult.error;
 
-      const { data: ruleData, error: rulesError } = await supabase
-        .from("automation_rules")
-        .select("*")
-        .eq("workspace_id", workspace.id)
-        .order("created_at", { ascending: false });
-
-      if (rulesError) throw rulesError;
-
-      setRules((ruleData || []) as AutomationRule[]);
-
-      const { data: settingsData, error: settingsError } = await supabase
-        .from("ai_settings")
-        .select(
-          "business_name,business_description,brand_voice,system_instructions,ai_mode"
-        )
-        .eq("workspace_id", workspace.id)
-        .maybeSingle();
-
-      if (settingsError) throw settingsError;
-
-      if (settingsData) {
-        setAISettings({
-          business_name: settingsData.business_name || "",
-          business_description: settingsData.business_description || "",
-          brand_voice:
-            settingsData.brand_voice || defaultAISettings.brand_voice,
-          system_instructions:
-            settingsData.system_instructions ||
-            defaultAISettings.system_instructions,
-          ai_mode: settingsData.ai_mode || "full_auto",
-        });
-      }
+      const conversationData = conversationResult.data || [];
+      const customerData = customerResult.data || [];
+      const messageData = messageResult.data || [];
+      const channelData = channelResult.data || [];
+      setConversations(conversationData); setCustomers(customerData); setChannels(channelData); setAISettings(aiResult.data);
+      setStats({
+        conversations: conversationData.length,
+        openConversations: conversationData.filter(c => c.status === "open").length,
+        customers: customerData.length,
+        totalMessages: messageData.length,
+        aiReplies: messageData.filter(m => m.sender_type === "ai" || m.ai_generated).length,
+        humanReplies: messageData.filter(m => m.sender_type === "agent").length,
+        activeChannels: channelData.filter(c => c.is_connected && c.is_enabled).length,
+      });
     } catch (err) {
-      notify(
-        err instanceof Error ? err.message : "Unable to load automation settings.",
-        true
-      );
-    } finally {
-      setLoading(false);
-    }
+      console.error("Overview dashboard error:", err);
+      setError(err instanceof Error ? err.message : "Unable to load your dashboard.");
+    } finally { setLoading(false); setRefreshing(false); }
   }, [supabase]);
 
+  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    if (!autoPlay) return;
+    const timer = window.setInterval(() => setSlideIndex(i => (i + 1) % slides.length), 7000);
+    return () => window.clearInterval(timer);
+  }, [autoPlay]);
 
-  const openCreateModal = () => {
-    setEditingRule(null);
-
-    setRuleForm({
-      name: "",
-      description: "",
-      trigger_type: "keyword",
-      trigger_value: "",
-      action_type: "ai_reply",
-      action_value: "",
-      is_active: true,
-    });
-
-    setShowModal(true);
+  const customerName = (id: string | null) => {
+    if (!id) return "Unknown customer";
+    const customer = customers.find(c => c.id === id);
+    return customer?.full_name || customer?.email || "Customer";
   };
-
-  const applyTemplate = (template: {
-    name: string;
-    description: string;
-    trigger_type: string;
-    trigger_value: string;
-    action_type: string;
-    action_value: string;
-  }) => {
-    setEditingRule(null);
-    setRuleForm({ ...template, is_active: false });
-    setShowModal(true);
-  };
-
-  const openEditModal = (rule: AutomationRule) => {
-    setEditingRule(rule);
-
-    setRuleForm({
-      name: rule.name,
-      description: rule.description || "",
-      trigger_type: rule.trigger_type,
-      trigger_value: rule.trigger_value || "",
-      action_type: rule.action_type,
-      action_value: rule.action_value || "",
-      is_active: rule.is_active,
-    });
-
-    setShowModal(true);
-  };
-
-  const saveRule = async () => {
-    if (!workspaceId) {
-      notify("Workspace not found.", true);
-      return;
-    }
-
-    if (!ruleForm.name.trim()) {
-      notify("Please enter an automation name.", true);
-      return;
-    }
-
-    if (
-      ruleForm.trigger_type === "keyword" &&
-      !ruleForm.trigger_value.trim()
-    ) {
-      notify("Enter the keyword that should trigger this rule.", true);
-      return;
-    }
-
-    if (
-      ruleForm.action_type === "send_message" &&
-      !ruleForm.action_value.trim()
-    ) {
-      notify("Enter the message this automation should send.", true);
-      return;
-    }
-
-    setSaving(true);
-
-    const payload = {
-      workspace_id: workspaceId,
-      name: ruleForm.name.trim(),
-      description: ruleForm.description.trim() || null,
-      trigger_type: ruleForm.trigger_type,
-      trigger_value: ruleForm.trigger_value.trim() || null,
-      action_type: ruleForm.action_type,
-      action_value: ruleForm.action_value.trim() || null,
-      is_active: ruleForm.is_active,
-    };
-
-    try {
-      if (editingRule) {
-        const { error: updateError } = await supabase
-          .from("automation_rules")
-          .update(payload)
-          .eq("id", editingRule.id)
-          .eq("workspace_id", workspaceId);
-
-        if (updateError) throw updateError;
-
-        notify("Automation updated successfully.");
-      } else {
-        const { error: insertError } = await supabase
-          .from("automation_rules")
-          .insert(payload);
-
-        if (insertError) throw insertError;
-
-        notify("Automation created successfully.");
-      }
-
-      setShowModal(false);
-      await loadData();
-    } catch (err) {
-      notify(
-        err instanceof Error ? err.message : "Unable to save automation.",
-        true
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const toggleRule = async (rule: AutomationRule) => {
-    if (!workspaceId) return;
-
-    const { error: updateError } = await supabase
-      .from("automation_rules")
-      .update({ is_active: !rule.is_active })
-      .eq("id", rule.id)
-      .eq("workspace_id", workspaceId);
-
-    if (updateError) {
-      notify(updateError.message, true);
-      return;
-    }
-
-    setRules((current) =>
-      current.map((item) =>
-        item.id === rule.id
-          ? { ...item, is_active: !item.is_active }
-          : item
-      )
-    );
-
-    notify(rule.is_active ? "Automation paused." : "Automation activated.");
-  };
-
-  const deleteRule = async (rule: AutomationRule) => {
-    if (!workspaceId) return;
-
-    const confirmed = window.confirm(
-      `Delete "${rule.name}"? This action cannot be undone.`
-    );
-
-    if (!confirmed) return;
-
-    const { error: deleteError } = await supabase
-      .from("automation_rules")
-      .delete()
-      .eq("id", rule.id)
-      .eq("workspace_id", workspaceId);
-
-    if (deleteError) {
-      notify(deleteError.message, true);
-      return;
-    }
-
-    setRules((current) => current.filter((item) => item.id !== rule.id));
-
-    notify("Automation deleted.");
-  };
-
-  const saveAISettings = async () => {
-    if (!workspaceId) return;
-
-    setSettingsSaving(true);
-
-    try {
-      const { error: saveError } = await supabase.from("ai_settings").upsert(
-        {
-          workspace_id: workspaceId,
-          ...aiSettings,
-        },
-        {
-          onConflict: "workspace_id",
-        }
-      );
-
-      if (saveError) throw saveError;
-
-      notify("AI settings saved successfully.");
-      setShowSettings(false);
-    } catch (err) {
-      notify(
-        err instanceof Error ? err.message : "Unable to save AI settings.",
-        true
-      );
-    } finally {
-      setSettingsSaving(false);
-    }
-  };
-
-  const filteredRules = rules.filter((rule) =>
-    `${rule.name} ${rule.description || ""}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
-  const activeRules = rules.filter((rule) => rule.is_active).length;
-
-  if (loading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
-          <p className="text-sm text-slate-500">
-            Loading your automation workspace...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="sr-automation-page mx-auto w-full max-w-[1600px] pb-12">
-      {(success || error) && (
-        <div
-          className={cn(
-            "flex items-center gap-3 rounded-xl border px-4 py-3 text-sm",
-            error
-              ? "border-red-200 bg-red-50 text-red-700"
-              : "border-emerald-200 bg-emerald-50 text-emerald-700"
-          )}
-        >
-          {error ? (
-            <AlertCircle className="h-5 w-5 shrink-0" />
-          ) : (
-            <Check className="h-5 w-5 shrink-0" />
-          )}
-          <span>{error || success}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-violet-600">
-            <Sparkles className="h-4 w-4" />
-            AI WORKSPACE
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
-            AI Automation
-          </h1>
-
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 md:text-base">
-            Automate customer conversations, create intelligent workflows,
-            and control how your AI assistant responds.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() => setShowSettings(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
-          >
-            <Settings2 className="h-4 w-4" />
-            AI Settings
-          </button>
-
-          <button
-            onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-200 transition hover:bg-violet-700"
-          >
-            <Plus className="h-4 w-4" />
-            Create Automation
-          </button>
-        </div>
-      </div>
-
-      {/* Overview cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-              <Zap className="h-5 w-5" />
-            </div>
-            <Badge color="purple">Workspace</Badge>
-          </div>
-
-          <div className="mt-5 text-3xl font-bold text-slate-900">
-            {rules.length}
-          </div>
-
-          <p className="mt-1 text-sm text-slate-500">Total automations</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <Play className="h-5 w-5" />
-            </div>
-            <Badge color="green">Enabled</Badge>
-          </div>
-
-          <div className="mt-5 text-3xl font-bold text-slate-900">
-            {activeRules}
-          </div>
-
-          <p className="mt-1 text-sm text-slate-500">Active automations</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <Bot className="h-5 w-5" />
-            </div>
-            <Badge color="purple">AI</Badge>
-          </div>
-
-          <div className="mt-5 text-lg font-bold text-slate-900">
-            {aiSettings.ai_mode === "full_auto"
-              ? "Full Auto"
-              : aiSettings.ai_mode === "suggestions_only"
-                ? "Suggestions"
-                : "Outside Hours"}
-          </div>
-
-          <p className="mt-1 text-sm text-slate-500">Assistant reply mode</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <Badge color="orange">Safety</Badge>
-          </div>
-
-          <div className="mt-5 text-lg font-bold text-slate-900">
-            Human Handover
-          </div>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Configure safe AI instructions
-          </p>
-        </div>
-      </div>
-
-      {/* AI assistant panel */}
-      <div className="overflow-hidden rounded-2xl border border-violet-200 bg-white shadow-sm">
-        <div className="flex flex-col justify-between gap-4 bg-gradient-to-r from-violet-50 via-white to-indigo-50 p-6 md:flex-row md:items-center">
-          <div className="flex items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-600 text-white shadow-lg shadow-violet-200">
-              <Bot className="h-7 w-7" />
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">
-                  AI Customer Assistant
-                </h2>
-                <Badge color="purple">
-                  <Sparkles className="mr-1 h-3 w-3" />
-                  Smart Assistant
-                </Badge>
-              </div>
-
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                Control your assistant&apos;s response mode, business knowledge,
-                communication style, and instructions for handling customers.
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setShowSettings(true)}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-violet-700 shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-50"
-          >
-            Configure Assistant
-            <ArrowUpRight className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="grid gap-4 border-t border-slate-100 p-6 md:grid-cols-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              Business
-            </p>
-            <p className="mt-2 font-semibold text-slate-800">
-              {aiSettings.business_name || "Not configured"}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              Brand voice
-            </p>
-            <p className="mt-2 font-semibold text-slate-800">
-              {aiSettings.brand_voice || "Not configured"}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              Response mode
-            </p>
-            <p className="mt-2 font-semibold text-slate-800">
-              {aiSettings.ai_mode === "full_auto"
-                ? "Automatic replies"
-                : aiSettings.ai_mode === "suggestions_only"
-                  ? "Human approval required"
-                  : "Outside business hours"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Automation starter templates and workflow capabilities */}
-      <section className="sr-automation-starters">
-        <div className="sr-automation-section-heading">
-          <div>
-            <span className="sr-automation-eyebrow">GET STARTED FASTER</span>
-            <h2>Automation templates</h2>
-            <p>Launch a useful workflow in seconds, then customize it for your business.</p>
-          </div>
-          <Badge color="purple"><WandSparkles className="mr-1 h-3 w-3" /> Quick setup</Badge>
-        </div>
-        <div className="sr-automation-template-grid">
-          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
-            name: "Welcome new customers", description: "Greet first-time customers and introduce how we can help.",
-            trigger_type: "first_message", trigger_value: "", action_type: "ai_reply", action_value: ""
-          })}>
-            <span className="sr-automation-template-icon violet"><MessageSquareText /></span>
-            <span className="sr-automation-template-copy"><strong>Welcome customers</strong><small>Friendly first-message greeting</small></span>
-            <span className="sr-automation-template-arrow">＋</span>
-          </button>
-          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
-            name: "Capture interested leads", description: "Respond to pricing or product enquiries and help qualify interested prospects.",
-            trigger_type: "keyword", trigger_value: "price, pricing, interested", action_type: "ai_reply", action_value: ""
-          })}>
-            <span className="sr-automation-template-icon blue"><Users /></span>
-            <span className="sr-automation-template-copy"><strong>Qualify new leads</strong><small>Handle product and pricing enquiries</small></span>
-            <span className="sr-automation-template-arrow">＋</span>
-          </button>
-          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
-            name: "Escalate complex requests", description: "Route sensitive, complicated, or unresolved customer requests to a human agent.",
-            trigger_type: "unanswered", trigger_value: "", action_type: "handover", action_value: ""
-          })}>
-            <span className="sr-automation-template-icon amber"><ShieldCheck /></span>
-            <span className="sr-automation-template-copy"><strong>Human handover</strong><small>Escalate unresolved conversations</small></span>
-            <span className="sr-automation-template-arrow">＋</span>
-          </button>
-          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
-            name: "After-hours assistant", description: "Let the assistant handle customer messages received outside business hours.",
-            trigger_type: "outside_hours", trigger_value: "", action_type: "ai_reply", action_value: ""
-          })}>
-            <span className="sr-automation-template-icon green"><Clock3 /></span>
-            <span className="sr-automation-template-copy"><strong>After-hours replies</strong><small>Keep conversations moving 24/7</small></span>
-            <span className="sr-automation-template-arrow">＋</span>
-          </button>
-        </div>
-      </section>
-
-      <section className="sr-automation-capabilities">
-        <div className="sr-automation-capability">
-          <Activity />
-          <div><strong>Workflow control</strong><span>Pause, activate, edit, and manage each rule.</span></div>
-        </div>
-        <div className="sr-automation-capability">
-          <Bot />
-          <div><strong>AI-powered responses</strong><span>Use your assistant settings and brand voice.</span></div>
-        </div>
-        <div className="sr-automation-capability">
-          <ShieldCheck />
-          <div><strong>Human-safe escalation</strong><span>Keep sensitive conversations in human hands.</span></div>
-        </div>
-      </section>
-
-      {/* Rules section */}
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 md:flex-row md:items-center md:p-6">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Automation Rules
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Build workflows that respond to specific customer events.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search automations..."
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-50 sm:w-56"
-              />
-            </div>
-
-            <button
-              onClick={openCreateModal}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
-            >
-              <Plus className="h-4 w-4" />
-              New Rule
-            </button>
-          </div>
-        </div>
-
-        {filteredRules.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
-              <Zap className="h-7 w-7" />
-            </div>
-
-            <h3 className="mt-5 text-lg font-semibold text-slate-900">
-              {rules.length === 0
-                ? "No automation rules yet"
-                : "No matching automations"}
-            </h3>
-
-            <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-              {rules.length === 0
-                ? "Create your first workflow to define how your AI assistant should respond to customer messages and events."
-                : "Try a different search term to find your automation."}
-            </p>
-
-            {rules.length === 0 && (
-              <button
-                onClick={openCreateModal}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700"
-              >
-                <Plus className="h-4 w-4" />
-                Create your first automation
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {filteredRules.map((rule) => (
-              <div
-                key={rule.id}
-                className="flex flex-col gap-4 p-5 transition hover:bg-slate-50/70 md:flex-row md:items-center md:justify-between md:p-6"
-              >
-                <div className="flex min-w-0 items-start gap-4">
-                  <div
-                    className={cn(
-                      "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-                      rule.is_active
-                        ? "bg-violet-50 text-violet-600"
-                        : "bg-slate-100 text-slate-400"
-                    )}
-                  >
-                    <Zap className="h-5 w-5" />
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold text-slate-900">
-                        {rule.name}
-                      </h3>
-
-                      <Badge color={rule.is_active ? "green" : "gray"}>
-                        {rule.is_active ? "Active" : "Paused"}
-                      </Badge>
-                    </div>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                      {rule.description || "No description provided."}
-                    </p>
-
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
-                        {triggerOptions.find(
-                          (item) => item.value === rule.trigger_type
-                        )?.label || rule.trigger_type}
-                      </span>
-
-                      <span className="text-slate-300">→</span>
-
-                      <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 text-violet-700">
-                        {actionOptions.find(
-                          (item) => item.value === rule.action_type
-                        )?.label || rule.action_type}
-                      </span>
-
-                      {rule.trigger_value && (
-                        <span className="rounded-lg border border-slate-200 px-2.5 py-1.5">
-                          {rule.trigger_value}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 md:justify-end">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => openEditModal(rule)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      onClick={() => toggleRule(rule)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50"
-                      title={rule.is_active ? "Pause automation" : "Activate automation"}
-                    >
-                      {rule.is_active ? (
-                        <Pause className="h-4 w-4" />
-                      ) : (
-                        <Play className="h-4 w-4" />
-                      )}
-                    </button>
-
-                    <button
-                      onClick={() => deleteRule(rule)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                      title="Delete automation"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <Switch
-                    checked={rule.is_active}
-                    onChange={() => toggleRule(rule)}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4 text-xs text-slate-500 md:px-6">
-          <span>
-            Showing {filteredRules.length} of {rules.length} automations
-          </span>
-
-          <button
-            onClick={loadData}
-            className="font-medium text-violet-600 hover:text-violet-700"
-          >
-            Refresh
-          </button>
-        </div>
-      </div>
-
-      {/* Safety panel */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 md:flex-row md:items-start md:p-6">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-          <ShieldCheck className="h-5 w-5" />
-        </div>
-
-        <div className="flex-1">
-          <h3 className="font-semibold text-slate-900">
-            AI safety and human handover
-          </h3>
-
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Your assistant should only answer using verified business
-            information. It should not invent prices, availability, delivery
-            promises, payment status, or refund policies. Configure clear
-            instructions and send sensitive or uncertain conversations to a
-            human agent.
-          </p>
-
-          <button
-            onClick={() => setShowSettings(true)}
-            className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-amber-800 hover:text-amber-900"
-          >
-            Configure AI instructions
-            <ArrowUpRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Create/Edit modal */}
-      <Modal open={showModal} onClose={() => setShowModal(false)}>
-        <div className="flex items-center justify-between border-b border-slate-100 p-5">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              {editingRule ? "Edit Automation" : "Create Automation"}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Define the trigger and action for your workflow.
-            </p>
-          </div>
-
-          <button
-            onClick={() => setShowModal(false)}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="space-y-5 p-5">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Automation name
-            </label>
-
-            <input
-              value={ruleForm.name}
-              onChange={(event) =>
-                setRuleForm({ ...ruleForm, name: event.target.value })
-              }
-              placeholder="e.g. Welcome new customers"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Description
-            </label>
-
-            <textarea
-              value={ruleForm.description}
-              onChange={(event) =>
-                setRuleForm({ ...ruleForm, description: event.target.value })
-              }
-              rows={2}
-              placeholder="Describe what this automation should do..."
-              className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              When should it run?
-            </label>
-
-            <div className="relative">
-              <select
-                value={ruleForm.trigger_type}
-                onChange={(event) =>
-                  setRuleForm({
-                    ...ruleForm,
-                    trigger_type: event.target.value,
-                  })
-                }
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-              >
-                {triggerOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            </div>
-          </div>
-
-          {ruleForm.trigger_type === "keyword" && (
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Trigger keyword
-              </label>
-
-              <input
-                value={ruleForm.trigger_value}
-                onChange={(event) =>
-                  setRuleForm({
-                    ...ruleForm,
-                    trigger_value: event.target.value,
-                  })
-                }
-                placeholder="e.g. pricing, order, hello"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Then perform this action
-            </label>
-
-            <div className="relative">
-              <select
-                value={ruleForm.action_type}
-                onChange={(event) =>
-                  setRuleForm({
-                    ...ruleForm,
-                    action_type: event.target.value,
-                  })
-                }
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-              >
-                {actionOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            </div>
-          </div>
-
-          {ruleForm.action_type === "send_message" && (
-            <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">
-                Message to send
-              </label>
-
-              <textarea
-                value={ruleForm.action_value}
-                onChange={(event) =>
-                  setRuleForm({
-                    ...ruleForm,
-                    action_value: event.target.value,
-                  })
-                }
-                rows={3}
-                placeholder="Enter the predefined customer message..."
-                className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-              />
-            </div>
-          )}
-
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
-            <div>
-              <p className="text-sm font-semibold text-slate-800">
-                Activate automation
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Enable this rule after saving.
-              </p>
-            </div>
-
-            <Switch
-              checked={ruleForm.is_active}
-              onChange={(checked) =>
-                setRuleForm({ ...ruleForm, is_active: checked })
-              }
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-slate-100 p-5">
-          <button
-            onClick={() => setShowModal(false)}
-            className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
-          >
-            Cancel
-          </button>
-
-          <button
-            onClick={saveRule}
-            disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60"
-          >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {editingRule ? "Save Changes" : "Create Automation"}
-          </button>
-        </div>
-      </Modal>
-
-      {/* AI Settings modal */}
-      <Modal open={showSettings} onClose={() => setShowSettings(false)}>
-        <div className="flex items-center justify-between border-b border-slate-100 p-5">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              AI Assistant Settings
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Configure your assistant&apos;s behavior and brand voice.
-            </p>
-          </div>
-
-          <button
-            onClick={() => setShowSettings(false)}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="space-y-5 p-5">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Business name
-            </label>
-
-            <input
-              value={aiSettings.business_name}
-              onChange={(event) =>
-                setAISettings({
-                  ...aiSettings,
-                  business_name: event.target.value,
-                })
-              }
-              placeholder="Your company name"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Business description
-            </label>
-
-            <textarea
-              value={aiSettings.business_description}
-              onChange={(event) =>
-                setAISettings({
-                  ...aiSettings,
-                  business_description: event.target.value,
-                })
-              }
-              rows={3}
-              placeholder="What does your business do? Who are your customers?"
-              className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              AI response mode
-            </label>
-
-            <div className="relative">
-              <select
-                value={aiSettings.ai_mode}
-                onChange={(event) =>
-                  setAISettings({
-                    ...aiSettings,
-                    ai_mode: event.target.value as AISettings["ai_mode"],
-                  })
-                }
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-              >
-                <option value="full_auto">
-                  Full Auto — AI replies automatically
-                </option>
-
-                <option value="suggestions_only">
-                  Suggestions Only — human approves replies
-                </option>
-
-                <option value="outside_hours">
-                  Outside Hours — AI responds outside business hours
-                </option>
-              </select>
-
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            </div>
-
-            <p className="mt-2 text-xs leading-5 text-slate-500">
-              This saves your preferred response mode. Your message-processing
-              service must enforce the mode before sending replies.
-            </p>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              Brand voice
-            </label>
-
-            <input
-              value={aiSettings.brand_voice}
-              onChange={(event) =>
-                setAISettings({
-                  ...aiSettings,
-                  brand_voice: event.target.value,
-                })
-              }
-              placeholder="Friendly, professional, concise..."
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-slate-700">
-              AI instructions
-            </label>
-
-            <textarea
-              value={aiSettings.system_instructions}
-              onChange={(event) =>
-                setAISettings({
-                  ...aiSettings,
-                  system_instructions: event.target.value,
-                })
-              }
-              rows={5}
-              placeholder="Instructions for how your assistant should respond..."
-              className="w-full resize-none rounded-xl border border-slate-200 px-3.5 py-3 text-sm outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50"
-            />
-          </div>
-
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-
-              <p className="text-xs leading-5 text-amber-800">
-                Never allow the AI to invent prices, availability, order
-                confirmations, payment status, or refund promises. For sensitive
-                requests, instruct it to escalate to a human agent.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-slate-100 p-5">
-          <button
-            onClick={() => setShowSettings(false)}
-            className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
-          >
-            Cancel
-          </button>
-
-          <button
-            onClick={saveAISettings}
-            disabled={settingsSaving}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60"
-          >
-            {settingsSaving && (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            )}
-            Save Settings
-          </button>
-        </div>
-      </Modal>
+  const currentSlide = slides[slideIndex];
+  const aiMode = aiSettings?.ai_mode === "full_auto" ? "Full auto-reply mode"
+    : aiSettings?.ai_mode === "suggestions_only" ? "Suggestions only mode"
+    : aiSettings?.ai_mode === "outside_hours" ? "Outside business hours mode" : "AI settings not configured";
+
+  if (loading) return <div className="ov-loading"><Loader2 className="animate-spin" size={30}/><p>Preparing your {branding.companyName || "business"} dashboard…</p></div>;
+
+  return <div className="sr-overview-page" style={{ "--brand-primary": branding.primaryColor, "--brand-secondary": branding.secondaryColor } as CSSProperties}>
+    <div className="ov-page-header">
+      <div><div className="ov-eyebrow"><Sparkles size={14}/> {(branding.companyName || "Your Business").toUpperCase()} WORKSPACE</div>
+        <h1>{workspace?.name ? `Welcome to ${workspace.name}` : `Welcome to ${branding.companyName || "your business"}`}</h1>
+        <p>Your conversations, automation and customer activity in one place.</p></div>
+      <div className="ov-header-actions"><div className="ov-search"><Search size={16}/><span>Search your workspace</span><kbd>⌘ K</kbd></div>
+        <button className="ov-icon-button" aria-label="Notifications"><Bell size={18}/><i/></button>
+        <button onClick={() => void loadDashboard(true)} disabled={refreshing} className="ov-button ov-button-light"><RefreshCw size={15} className={refreshing ? "animate-spin" : ""}/>Refresh</button></div>
     </div>
-  );
+    {error && <div className="ov-error"><AlertCircle size={18}/><span>{error}</span><button onClick={() => void loadDashboard()}>Retry</button></div>}
+
+    <section className={`ov-hero ov-hero-${slideIndex}`} onMouseEnter={() => setAutoPlay(false)} onMouseLeave={() => setAutoPlay(true)}>
+      <div className="ov-hero-orb ov-orb-one"/><div className="ov-hero-orb ov-orb-two"/>
+      <div className="ov-hero-copy"><div className="ov-hero-badge"><Sparkles size={13}/>{currentSlide.badge}</div>
+        <small>{currentSlide.eyebrow}</small><h2>{currentSlide.title}<span>{currentSlide.highlight}</span></h2>
+        <p>{currentSlide.description}</p><div className="ov-hero-buttons">
+          <Link href={currentSlide.primaryLink} className="ov-button ov-button-white">{currentSlide.primary}<ArrowRight size={15}/></Link>
+          <Link href={currentSlide.secondaryLink} className="ov-button ov-button-glass">{currentSlide.secondary}<Settings size={15}/></Link>
+        </div></div>
+      <div className="ov-hero-visual"><div className="ov-float ov-float-wa"><MessageSquare size={23}/></div><div className="ov-float ov-float-ig"><Camera size={23}/></div><div className="ov-float ov-float-tg"><Send size={22}/></div><div className="ov-float ov-float-mail"><Mail size={22}/></div>
+        <div className="ov-robot"><div className="ov-robot-face"><i/><i/><b/></div><div className="ov-robot-body">{branding.logoUrl ? <img src={branding.logoUrl} alt={`${branding.companyName} logo`} className="ov-brand-logo" /> : <Bot size={20}/>}<span>{branding.companyName || "AI Assistant"}</span></div></div>
+        <div className="ov-chat-preview"><div className="ov-chat-top"><span className="ov-chat-avatar"><Bot size={17}/></span><div><strong>AI Assistant</strong><small>Online now</small></div><span className="ov-online-dot"/></div><div className="ov-chat-bubble">Hi! How can I help you today?</div><div className="ov-chat-bubble ov-chat-reply">I can help with that! ✨</div></div></div>
+      <button className="ov-slide-arrow ov-slide-left" onClick={() => setSlideIndex((slideIndex + slides.length - 1) % slides.length)} aria-label="Previous slide"><ChevronLeft size={19}/></button>
+      <button className="ov-slide-arrow ov-slide-right" onClick={() => setSlideIndex((slideIndex + 1) % slides.length)} aria-label="Next slide"><ChevronRight size={19}/></button>
+      <div className="ov-dots">{slides.map((_,i)=><button key={i} onClick={()=>setSlideIndex(i)} aria-label={`Slide ${i+1}`} className={i===slideIndex?"active":""}/>)}</div>
+    </section>
+
+    <div className="ov-stats-grid">
+      <StatCard title="Conversations" value={stats.conversations} description="Recent workspace conversations" icon={MessageSquare} tone="blue" href="/dashboard/inbox"/>
+      <StatCard title="Customers" value={stats.customers} description="Workspace contacts" icon={Users} tone="green" href="/dashboard/contacts"/>
+      <StatCard title="AI Replies" value={stats.aiReplies} description="AI-generated messages" icon={Bot} tone="purple" href="/dashboard/automation"/>
+      <StatCard title="Open Conversations" value={stats.openConversations} description="Marked as open" icon={Inbox} tone="orange" href="/dashboard/inbox"/>
+      <StatCard title="Connected Channels" value={stats.activeChannels} description="Enabled and connected" icon={Layers3} tone="pink" href="/dashboard/integrations"/>
+    </div>
+
+    <div className="ov-main-grid">
+      <section className="ov-panel ov-recent"><div className="ov-panel-heading"><div><h2>Recent Conversations</h2><p>Latest customer activity from your workspace.</p></div><Link href="/dashboard/inbox" className="ov-text-link">View inbox <ArrowRight size={14}/></Link></div>
+        {conversations.length===0 ? <EmptyState icon={MessageSquare} title="No conversations yet" description="Connect a messaging channel to start receiving customer conversations for your business." href="/dashboard/integrations" action="Connect a channel"/> :
+        <div className="ov-conversation-list">{conversations.slice(0,7).map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;return <Link key={c.id} href={`/dashboard/inbox?conversation=${c.id}`} className="ov-conversation-row">
+          <div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={19}/></div><div className="ov-conversation-copy"><strong>{customerName(c.customer_id)}</strong><p>{formatChannel(c.channel)} · {formatTime(c.last_message_at)}</p></div>
+          <div className="ov-conversation-status"><span className={`ov-status-pill ${c.status==="open"?"open":c.status==="needs_human"?"human":"closed"}`}>{c.status==="needs_human"?"Needs human":c.status||"Unknown"}</span>{c.human_takeover?<small className="human">Human takeover</small>:c.ai_enabled?<small className="ai">AI enabled</small>:null}</div><ArrowUpRight size={14} className="ov-row-arrow"/></Link>})}</div>}
+      </section>
+      <section className="ov-panel ov-activity"><div className="ov-panel-heading"><div><h2>Message Activity</h2><p>Messaging performance snapshot</p></div><select value={range} onChange={e=>setRange(e.target.value)} className="ov-select"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></div>
+        <div className="ov-chart"><div className="ov-chart-y"><span>1,000</span><span>750</span><span>500</span><span>250</span><span>0</span></div><svg viewBox="0 0 420 190" preserveAspectRatio="none" role="img" aria-label="Illustrative message activity chart"><defs><linearGradient id="ov-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5578ff" stopOpacity=".35"/><stop offset="100%" stopColor="#5578ff" stopOpacity=".02"/></linearGradient></defs>{[18,57,96,135,174].map(y=><line key={y} x1="0" y1={y} x2="420" y2={y} stroke="#edf1fa" strokeDasharray="3 4"/>)}<path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52 L420 180 L0 180 Z" fill="url(#ov-chart-fill)"/><path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52" fill="none" stroke="#5578ff" strokeWidth="3"/><circle cx="345" cy="40" r="6" fill="#5578ff" stroke="white" strokeWidth="3"/></svg><div className="ov-chart-tooltip">{stats.totalMessages.toLocaleString()} messages</div></div><div className="ov-chart-x"><span>Day 1</span><span>Day 2</span><span>Day 3</span><span>Day 4</span><span>Day 5</span><span>Day 6</span><span>Today</span></div>
+        <div className="ov-chart-summary"><div><small>Messages loaded</small><strong>{stats.totalMessages.toLocaleString()}</strong></div><div><small>AI reply share</small><strong>{stats.totalMessages?Math.round(stats.aiReplies/stats.totalMessages*100):0}%</strong></div></div>
+      </section>
+      <section className="ov-panel ov-ai-panel"><div className="ov-panel-heading"><div><h2>AI Assistant</h2><p>Workspace AI configuration</p></div><span className={`ov-status-pill ${aiSettings?"open":"human"}`}>{aiSettings?"Configured":"Setup needed"}</span></div>
+        <div className="ov-ai-profile"><div className="ov-ai-avatar"><Bot size={27}/><i/></div><div><strong>{aiSettings?.business_name||"Your AI Assistant"}</strong><small>{aiMode}</small></div></div>
+        <div className="ov-ai-state"><span><ShieldCheck size={17}/> AI configuration</span><b className={aiSettings?"configured":"not-configured"}>{aiSettings?"Ready":"Not configured"}</b></div>
+        <Link href="/dashboard/automation" className="ov-button ov-button-primary ov-full-button">Configure AI Assistant <ArrowRight size={15}/></Link>
+        <div className="ov-ai-metrics"><div><span><Bot size={16}/>AI replies</span><strong>{stats.aiReplies.toLocaleString()}</strong></div><div><span><Headphones size={16}/>Human replies</span><strong>{stats.humanReplies.toLocaleString()}</strong></div></div>
+      </section>
+    </div>
+
+    <div className="ov-bottom-grid">
+      <section className="ov-panel ov-channels"><div className="ov-panel-heading"><div><h2>Connected Channels</h2><p>Messaging accounts configured in your workspace.</p></div><Link href="/dashboard/integrations" className="ov-text-link">Manage <ArrowRight size={14}/></Link></div>
+        {channels.length===0?<EmptyState icon={Plug} title="No channels configured" description="Connect supported platforms to bring conversations into your business workspace." href="/dashboard/integrations" action="Explore integrations"/>:<div className="ov-channel-grid">{channels.map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;const connected=c.is_connected&&c.is_enabled;return <div className="ov-channel-card" key={c.id}><div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={21}/></div><strong>{formatChannel(c.channel)}</strong><small>{c.account_name||"Messaging account"}</small><span className={connected?"connected":"disconnected"}><i/>{connected?"Connected":"Inactive"}</span></div>})}</div>}
+      </section>
+      <section className="ov-panel ov-quick"><div className="ov-panel-heading"><div><h2>Quick Actions</h2><p>Jump into your key workspace tools.</p></div></div><div className="ov-quick-grid">
+        <Link href="/dashboard/automation" className="ov-quick-card blue"><Zap size={23}/><strong>Automate Replies</strong><small>Set response rules</small></Link>
+        <Link href="/dashboard/knowledge" className="ov-quick-card purple"><BookOpen size={23}/><strong>Train Your AI</strong><small>Add business knowledge</small></Link>
+        <Link href="/dashboard/integrations" className="ov-quick-card green"><CirclePlus size={23}/><strong>Add Channel</strong><small>Connect a platform</small></Link>
+        <Link href="/dashboard/team" className="ov-quick-card orange"><Users size={23}/><strong>Invite Team</strong><small>Collaborate together</small></Link>
+      </div></section>
+    </div>
+    <section className="ov-footer-cta"><div className="ov-footer-icon"><TrendingUp size={24}/></div><div><h2>Ready to improve your customer experience?</h2><p>Teach your assistant about your business, connect messaging channels and configure automated responses.</p></div><div className="ov-footer-actions"><Link href="/dashboard/knowledge" className="ov-button ov-button-primary">Train your AI <ArrowRight size={15}/></Link><Link href="/dashboard/settings" className="ov-button ov-button-light"><Settings size={15}/>Settings</Link></div></section>
+    <footer className="ov-footer"><span>{branding.companyName || "Your Business"} · Intelligent customer messaging</span><Link href="/dashboard/help"><CircleHelp size={14}/> Help & Support</Link></footer>
+  </div>;
 }
