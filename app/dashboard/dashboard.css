@@ -544,9 +544,8 @@
   .sr-header-profile-info { display: none; }
   .sr-dashboard-content { padding: 20px 14px; }
 
-  .sr-dashboard-content [class*="grid"] {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
+  /* Keep each page's intentional grid layout. Only targeted responsive
+     grid rules below should collapse columns on smaller screens. */
 
   .sr-dashboard-content [class*="toolbar"],
   .sr-dashboard-content [class*="heading-actions"],
@@ -850,318 +849,143 @@
   }
 }
 
-
-
 /* =========================================================
-   SLEEPREPLY AI AUTOMATION WORKSPACE
-   Global dashboard.css styles — scoped to .sr-automation-page.
-   This replaces the route-level automation.css import.
+   WHITE-LABEL DASHBOARD BRANDING
+   Uses the installation branding CSS variables provided by
+   BrandingProvider. Keeps SleepReply defaults as fallback.
 ========================================================= */
-
-.sr-automation-page {
-  --automation-purple: #7054f6;
-  --automation-purple-dark: #5b3ee4;
-  --automation-ink: #17172b;
-  --automation-muted: #77778d;
-  --automation-border: #e8e6f1;
-  width: 100%;
-  max-width: 1500px;
-  min-width: 0;
-  margin-inline: auto;
-  padding: 30px clamp(20px, 2.5vw, 36px) 48px;
-  color: var(--automation-ink);
-  font-family: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-sizing: border-box;
+.sr-dashboard {
+  --dash-purple: var(--brand-primary, #7054f6);
+  --dash-purple-dark: var(--brand-secondary, #5b3ee4);
+  --dash-purple-light: color-mix(in srgb, var(--brand-primary, #7054f6) 12%, white);
 }
 
-.sr-automation-page *,
-.sr-automation-page *::before,
-.sr-automation-page *::after {
-  box-sizing: border-box;
+/* Apply the configured brand palette to dashboard controls and active states. */
+.sr-dashboard .sr-nav-link:hover,
+.sr-dashboard .sr-nav-link-active,
+.sr-dashboard .sr-icon-button:hover,
+.sr-dashboard .sr-inbox-filters button.active,
+.sr-dashboard .sr-conversation-item.selected,
+.sr-dashboard .sr-contact-tags span,
+.sr-dashboard .sr-customer-tags span,
+.sr-dashboard .sr-ai-icon,
+.sr-dashboard .sr-ai-generated-badge {
+  color: var(--brand-primary, #7054f6);
 }
 
-.sr-automation-page h1,
-.sr-automation-page h2,
-.sr-automation-page h3,
-.sr-automation-page p {
-  overflow-wrap: anywhere;
+.sr-dashboard .sr-nav-link-active,
+.sr-dashboard .sr-inbox-filters button.active,
+.sr-dashboard .sr-conversation-item.selected,
+.sr-dashboard .sr-contact-tags span,
+.sr-dashboard .sr-customer-tags span,
+.sr-dashboard .sr-ai-icon,
+.sr-dashboard .sr-ai-generated-badge {
+  background: var(--brand-primary-soft, color-mix(in srgb, var(--brand-primary, #7054f6) 12%, white));
 }
 
-.sr-automation-page h1 {
-  margin: 0;
-  font-size: clamp(28px, 2.3vw, 36px);
-  font-weight: 800;
-  letter-spacing: -1.1px;
-  line-height: 1.18;
-  color: #19192d;
+.sr-dashboard .sr-primary-button,
+.sr-dashboard .sr-primary-btn,
+.sr-dashboard .sr-send-btn,
+.sr-dashboard .sr-automation-primary,
+.sr-dashboard .sr-upgrade-button,
+.sr-dashboard .sr-inbox-compose button,
+.sr-dashboard .sr-ai-use-btn {
+  background: var(--brand-primary, #7054f6);
+  border-color: var(--brand-primary, #7054f6);
 }
 
-.sr-automation-page h2 {
-  font-size: 19px;
-  line-height: 1.35;
-  letter-spacing: -.45px;
-  font-weight: 750;
+.sr-dashboard .sr-brand-icon {
+  background: linear-gradient(135deg, var(--brand-primary, #8068ff), var(--brand-secondary, #5b3ee4));
 }
 
-.sr-automation-page p {
-  line-height: 1.65;
+.sr-dashboard .sr-brand-text span,
+.sr-dashboard .sr-nav-badge,
+.sr-dashboard .sr-automation-eyebrow,
+.sr-dashboard .sr-automation-secondary:hover {
+  color: var(--brand-primary, #7054f6);
 }
 
-/* Main page rhythm and section separation */
-.sr-automation-page.space-y-7 > :not([hidden]) ~ :not([hidden]) {
-  margin-top: 28px;
-}
-
-.sr-automation-page > .flex.flex-col.justify-between.gap-5 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 4px;
-}
-
-.sr-automation-page > .flex.flex-col.justify-between.gap-5 > div:first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.sr-automation-page > .flex.flex-col.justify-between.gap-5 > div:last-child {
-  flex: 0 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* Four overview statistic cards */
-.sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  width: 100%;
-}
-
-.sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 > div {
-  min-width: 0;
-  padding: 22px;
-  border: 1px solid #e9e7f1;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 5px 20px rgba(31, 24, 70, .04);
-  transition: transform .18s ease, box-shadow .18s ease;
-}
-
-.sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 > div:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(31, 24, 70, .07);
-}
-
-/* AI assistant feature panel */
-.sr-automation-page > .overflow-hidden.rounded-2xl.border.border-violet-200 {
-  border: 1px solid #e3dcff;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 7px 26px rgba(91, 69, 170, .055);
-}
-
-.sr-automation-page > .overflow-hidden.rounded-2xl.border.border-violet-200 > div:first-child {
-  padding: 26px;
-  gap: 24px;
-  background: linear-gradient(110deg, #f5f1ff 0%, #fff 58%, #f8f7ff 100%);
-}
-
-.sr-automation-page > .overflow-hidden.rounded-2xl.border.border-violet-200 > div:last-child {
-  padding: 23px 26px;
-  gap: 24px;
-  background: #fff;
-  border-top: 1px solid #f0edf8;
-}
-
-/* Automation rules card */
-.sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm {
-  border: 1px solid #e7eaf1;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 7px 26px rgba(31, 24, 70, .045);
-  overflow: hidden;
-}
-
-.sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm > .flex.flex-col.justify-between.gap-4 {
-  padding: 25px 26px;
-  gap: 20px;
-}
-
-.sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm .divide-y > div {
-  padding: 22px 26px;
-  gap: 20px;
-}
-
-.sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm .divide-y > div:hover {
-  background: #fbfaff;
-}
-
-.sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm > .flex.items-center.justify-between.border-t {
-  padding: 16px 26px;
-  gap: 12px;
-}
-
-/* Safety information panel */
-.sr-automation-page > .flex.flex-col.gap-4.rounded-2xl.border.border-amber-200 {
-  margin-top: 28px;
-  padding: 24px 26px;
-  border: 1px solid #f1dfb4;
-  border-radius: 18px;
-  background: linear-gradient(110deg, #fffaf0, #fffdf8);
-}
-
-/* Buttons and form fields */
-.sr-automation-page button {
-  min-width: 0;
-  font-family: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
-}
-
-.sr-automation-page button:focus-visible,
-.sr-automation-page input:focus-visible,
-.sr-automation-page textarea:focus-visible,
-.sr-automation-page select:focus-visible {
-  outline: 3px solid #c4b5fd;
+.sr-dashboard button:focus-visible,
+.sr-dashboard a:focus-visible,
+.sr-dashboard input:focus-visible,
+.sr-dashboard select:focus-visible,
+.sr-dashboard textarea:focus-visible {
+  outline: 3px solid var(--brand-primary-soft, #eee9ff);
   outline-offset: 2px;
 }
 
-.sr-automation-page button:active {
-  transform: translateY(1px);
-}
-
-.sr-automation-page input,
-.sr-automation-page textarea,
-.sr-automation-page select {
-  max-width: 100%;
+/* Uploaded company logo: fixed frame, responsive sizing, no stretching. */
+.sr-dashboard .sr-brand {
   min-width: 0;
-  font-family: inherit;
-  box-sizing: border-box;
+  max-width: 100%;
+  gap: 10px;
 }
 
-.sr-automation-page [role="switch"] {
+.sr-dashboard .sr-brand-logo-frame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(32px, 3.5vw, 40px);
+  height: clamp(32px, 3.5vw, 40px);
   flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 10px;
 }
 
-.sr-automation-page .bg-violet-600 { background-color: var(--automation-purple); }
-.sr-automation-page .hover\\:bg-violet-700:hover { background-color: var(--automation-purple-dark); }
-.sr-automation-page .text-violet-600 { color: var(--automation-purple); }
-.sr-automation-page .text-violet-700 { color: #6242d4; }
-.sr-automation-page .border-violet-200 { border-color: #e3dcff; }
-.sr-automation-page .shadow-sm { box-shadow: 0 4px 18px rgba(31, 24, 70, .04); }
-.sr-automation-page .sr-automation-rule-card { min-width: 0; }
-.sr-automation-page .sr-automation-rule-card h3 { overflow-wrap: anywhere; }
-
-/* Modal */
-.sr-automation-page .max-h-\\[90vh\\] {
-  max-height: 90vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.sr-dashboard .sr-brand-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
 }
 
-/* Tablet */
-@media (max-width: 1100px) {
-  .sr-automation-page {
-    padding: 24px 22px 38px;
-  }
-
-  .sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 15px;
-  }
+.sr-dashboard .sr-brand-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* Mobile */
 @media (max-width: 760px) {
-  .sr-automation-page {
-    padding: 20px 14px 32px;
+  .sr-dashboard .sr-brand-logo-frame {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
   }
 
-  .sr-automation-page.space-y-7 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 20px;
-  }
-
-  .sr-automation-page > .flex.flex-col.justify-between.gap-5 {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 18px;
-  }
-
-  .sr-automation-page > .flex.flex-col.justify-between.gap-5 > div:last-child {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 > div {
-    padding: 17px;
-  }
-
-  .sr-automation-page > .overflow-hidden.rounded-2xl.border.border-violet-200 > div:first-child,
-  .sr-automation-page > .overflow-hidden.rounded-2xl.border.border-violet-200 > div:last-child {
-    padding: 20px;
-  }
-
-  .sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm > .flex.flex-col.justify-between.gap-4 {
-    padding: 20px;
-  }
-
-  .sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm .divide-y > div {
-    padding: 18px 20px;
-  }
-
-  .sr-automation-page > .rounded-2xl.border.border-slate-200.bg-white.shadow-sm > .flex.items-center.justify-between.border-t {
-    padding: 15px 20px;
-    flex-wrap: wrap;
-  }
-
-  .sr-automation-page > .flex.flex-col.gap-4.rounded-2xl.border.border-amber-200 {
-    padding: 20px;
-  }
-
-  .sr-automation-page button {
-    min-height: 38px;
-  }
-
-  .sr-automation-page input,
-  .sr-automation-page textarea,
-  .sr-automation-page select {
+  .sr-dashboard .sr-brand {
+    gap: 8px;
     font-size: 16px;
   }
 }
 
-@media (max-width: 480px) {
-  .sr-automation-page {
-    padding: 17px 11px 28px;
-  }
-
-  .sr-automation-page h1 {
-    font-size: 27px;
-  }
-
-  .sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sr-automation-page .grid.grid-cols-1.gap-4.sm\\:grid-cols-2.xl\\:grid-cols-4 > div {
-    padding: 19px;
-  }
+/* Final dashboard shell sizing fixes */
+.sr-dashboard-main {
+  min-width: 0;
+  width: calc(100% - 255px);
+  margin-left: 255px;
+  flex: 1 1 auto;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sr-automation-page *,
-  .sr-automation-page *::before,
-  .sr-automation-page *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+.sr-dashboard-content {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.sr-dashboard-content > * {
+  max-width: 100%;
+}
+.sr-dashboard-content img,
+.sr-dashboard-content video,
+.sr-dashboard-content canvas,
+.sr-dashboard-content svg {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .sr-dashboard-main {
+    width: 100%;
+    margin-left: 0;
   }
 }
