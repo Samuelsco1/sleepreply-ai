@@ -1,3 +1,4 @@
+import React from "react";
 import { requireInstallation } from "@/lib/installation/guard";
 
 export default async function DashboardServerLayout({
