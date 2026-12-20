@@ -276,6 +276,11 @@ const mainNavigation = [
         href: "/dashboard/settings",
         icon: "settings" as IconName,
       },
+      {
+        label: "Help & Support",
+        href: "/dashboard/help",
+        icon: "help" as IconName,
+      },
     ],
   },
 ];
@@ -451,7 +456,15 @@ export default function DashboardShell({
               <strong>
                 {mainNavigation
                   .flatMap((section) => section.items)
-                  .find((item) => isActive(item.href))?.label || "Overview"}
+                  .find((item) => isActive(item.href))?.label ||
+                  pathname
+                    .split("/")
+                    .filter(Boolean)
+                    .slice(1)
+                    .map((segment) => segment.replace(/[-_]/g, " "))
+                    .map((segment) => segment.replace(/\b\w/g, (letter) => letter.toUpperCase()))
+                    .join(" / ") ||
+                  "Overview"}
               </strong>
             </div>
           </div>

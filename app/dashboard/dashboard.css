@@ -544,9 +544,8 @@
   .sr-header-profile-info { display: none; }
   .sr-dashboard-content { padding: 20px 14px; }
 
-  .sr-dashboard-content [class*="grid"] {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
+  /* Keep each page's intentional grid layout. Only targeted responsive
+     grid rules below should collapse columns on smaller screens. */
 
   .sr-dashboard-content [class*="toolbar"],
   .sr-dashboard-content [class*="heading-actions"],
@@ -960,5 +959,33 @@
   .sr-dashboard .sr-brand {
     gap: 8px;
     font-size: 16px;
+  }
+}
+
+/* Final dashboard shell sizing fixes */
+.sr-dashboard-main {
+  min-width: 0;
+  width: calc(100% - 255px);
+  margin-left: 255px;
+  flex: 1 1 auto;
+}
+.sr-dashboard-content {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.sr-dashboard-content > * {
+  max-width: 100%;
+}
+.sr-dashboard-content img,
+.sr-dashboard-content video,
+.sr-dashboard-content canvas,
+.sr-dashboard-content svg {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .sr-dashboard-main {
+    width: 100%;
+    margin-left: 0;
   }
 }
