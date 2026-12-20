@@ -79,7 +79,7 @@
 }
 
 .sr-billing-page .plan-card.popular {
-  background: linear-gradient(180deg, #fff 0%, #fcfbff 100%);
+  background: linear-gradient(180deg, var(--color-neutral-50) 0%, var(--color-neutral-50) 100%);
 }
 
 .sr-billing-page .plan-button:hover:not(:disabled) {
@@ -104,19 +104,19 @@
 }
 
 .sr-billing-page .usage-track {
-  background: #eeedf7;
+  background: var(--color-neutral-50);
 }
 
 .sr-billing-page .usage-fill {
-  background: linear-gradient(90deg, #7053df, #9a83f4);
+  background: var(--color-primary-900);
 }
 
 .sr-billing-page .usage-fill.usage-warning {
-  background: linear-gradient(90deg, #e2a03a, #f2bd61);
+  background: linear-gradient(90deg, var(--color-neutral-50), var(--color-neutral-50));
 }
 
 .sr-billing-page .table-wrap {
-  border: 1px solid #ededf5;
+  border: 1px solid var(--color-neutral-50);
   border-radius: 12px;
 }
 

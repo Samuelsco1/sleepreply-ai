@@ -8,7 +8,7 @@
 .sr-train-ai button:active{transform:scale(.98)}
 .sr-train-ai button.bg-\[\#7657e8\]{background:#7354e8!important;box-shadow:0 6px 16px #7354e826}
 .sr-train-ai button.bg-\[\#7657e8\]:hover{background:#6041d2!important}
-.sr-train-ai input,.sr-train-ai textarea{border-color:#e2e7f0!important;background:#fff;box-shadow:0 1px 2px #17213a04}
+.sr-train-ai input,.sr-train-ai textarea{border-color:var(--color-neutral-50)!important;background:#fff;box-shadow:0 1px 2px #17213a04}
 .sr-train-ai input:focus,.sr-train-ai textarea:focus{border-color:#9b86f2!important;box-shadow:0 0 0 4px #7354e817!important}
 .sr-train-ai .rounded-2xl.border.border-gray-100.bg-white{border:1px solid #e8ecf4!important;border-radius:17px!important;box-shadow:0 4px 18px #19284a06!important}
 .sr-train-ai .rounded-2xl.border.border-gray-100.bg-white:hover{box-shadow:0 8px 24px #19284a0c!important}
