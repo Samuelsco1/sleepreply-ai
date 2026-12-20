@@ -3858,72 +3858,57 @@ select:focus-visible {
 }
 
 
-/* =========================================================
-   FINAL OVERVIEW WORKSPACE WIDTH + GRID CORRECTION
-   Uses the full space beside the sidebar; removes centered/max-width
-   constraints that were leaving the dashboard narrow with empty space.
-   Scoped only to the Overview route.
-   ========================================================= */
-.sr-dashboard-main { min-width:0 !important; }
-.sr-dashboard-content { min-width:0 !important; padding:20px 22px !important; }
-.sr-overview-page {
-  width:100% !important;
-  max-width:none !important;
-  min-width:0 !important;
-  padding:0 !important;
-  margin:0 !important;
-  display:flex !important;
-  flex-direction:column !important;
-  gap:14px !important;
+/* ===== SleepReply AI premium overview slideshow redesign ===== */
+.sr-overview-page .ov-hero{
+  position:relative!important; isolation:isolate; overflow:hidden!important;
+  min-height:255px!important; height:clamp(255px,23vw,310px)!important;
+  padding:clamp(24px,3vw,38px)!important; border-radius:20px!important;
+  display:grid!important; grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr)!important;
+  align-items:center!important; gap:24px!important;
+  background:linear-gradient(115deg,#21134f 0%,#4b2d9d 44%,#7656d9 76%,#9a7af1 100%)!important;
+  box-shadow:0 16px 38px rgba(73,43,151,.19),inset 0 1px 0 #ffffff35!important;
+  transition:background .5s ease,transform .35s ease!important;
 }
-.sr-overview-page > .mx-auto {
-  width:100% !important;
-  max-width:none !important;
-  min-width:0 !important;
-  margin:0 !important;
-}
-.sr-overview-page .ov-page-header { margin:0 !important; }
-.sr-overview-page .ov-hero { width:100% !important; min-height:205px !important; height:clamp(205px,18vw,250px) !important; }
-.sr-overview-page .ov-stats-grid { width:100% !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:10px !important; }
-.sr-overview-page .ov-main-grid {
-  width:100% !important;
-  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(250px,.9fr) !important;
-  gap:12px !important;
-  align-items:stretch !important;
-}
-.sr-overview-page .ov-panel { min-width:0 !important; padding:14px !important; }
-.sr-overview-page .ov-recent,
-.sr-overview-page .ov-activity,
-.sr-overview-page .ov-insights,
-.sr-overview-page .ov-ai-panel { grid-column:auto !important; grid-row:auto !important; }
-.sr-overview-page .ov-bottom-grid {
-  width:100% !important;
-  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) !important;
-  gap:12px !important;
-}
-.sr-overview-page .ov-footer-cta { width:100% !important; }
-.sr-overview-page .ov-stat { min-height:76px !important; padding:10px !important; gap:8px !important; }
-.sr-overview-page .ov-stat-content strong { font-size:18px !important; }
-.sr-overview-page .ov-stat-content span { font-size:10px !important; }
-.sr-overview-page .ov-stat-content small { font-size:9px !important; }
-.sr-overview-page .ov-panel-heading h2 { font-size:13px !important; }
-.sr-overview-page .ov-panel-heading p { font-size:9px !important; }
-@media (max-width:1450px) {
-  .sr-dashboard-content { padding:18px !important; }
-  .sr-overview-page .ov-main-grid { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(225px,.85fr) !important; gap:10px !important; }
-  .sr-overview-page .ov-stats-grid { gap:8px !important; }
-  .sr-overview-page .ov-stat { padding:9px !important; }
-}
-@media (max-width:1120px) {
-  .sr-overview-page .ov-main-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; }
-  .sr-overview-page .ov-insights { grid-column:1/-1 !important; }
-  .sr-overview-page .ov-stats-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
-}
-@media (max-width:760px) {
-  .sr-dashboard-content { padding:14px !important; }
-  .sr-overview-page .ov-main-grid,
-  .sr-overview-page .ov-bottom-grid { grid-template-columns:minmax(0,1fr) !important; }
-  .sr-overview-page .ov-insights { grid-column:auto !important; }
-  .sr-overview-page .ov-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
-  .sr-overview-page .ov-hero { height:auto !important; min-height:230px !important; }
-}
+.sr-overview-page .ov-hero:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 78% 25%,#c8b6ff42 0,transparent 34%),radial-gradient(ellipse at 48% 115%,#9d83ff40 0,transparent 38%),linear-gradient(90deg,#170d3820,transparent 65%)}
+.sr-overview-page .ov-hero:after{content:"";position:absolute;z-index:-1;width:390px;height:390px;right:8%;top:-205px;border-radius:50%;border:1px solid #ffffff1c;box-shadow:0 0 0 35px #ffffff08,0 0 0 75px #ffffff06;pointer-events:none}
+.sr-overview-page .ov-hero-1{background:linear-gradient(115deg,#1c174d 0%,#3d318b 46%,#6a62d8 78%,#8e83f1 100%)!important}
+.sr-overview-page .ov-hero-2{background:linear-gradient(115deg,#152b52 0%,#234c91 45%,#4d79d4 75%,#7ba8f4 100%)!important}
+.sr-overview-page .ov-hero-copy{z-index:4;max-width:650px!important;min-width:0}
+.sr-overview-page .ov-hero-badge{display:inline-flex!important;align-items:center;gap:7px;padding:7px 11px!important;border:1px solid #ffffff38!important;border-radius:999px!important;background:#ffffff17!important;color:#f5efff!important;font-size:9px!important;letter-spacing:.09em;backdrop-filter:blur(8px);box-shadow:inset 0 1px #ffffff18}
+.sr-overview-page .ov-hero-copy small{display:block;margin:15px 0 7px!important;font-size:10px!important;letter-spacing:.16em!important;color:#d9ceff!important;font-weight:800!important}
+.sr-overview-page .ov-hero-copy h2{max-width:600px!important;margin:0 0 12px!important;font-size:clamp(27px,2.6vw,39px)!important;line-height:1.08!important;letter-spacing:-.045em!important;font-weight:800!important;color:#fff!important;text-wrap:balance}
+.sr-overview-page .ov-hero-copy h2 span{display:block;color:#e1d6ff!important}
+.sr-overview-page .ov-hero-copy p{max-width:510px!important;margin:0 0 20px!important;color:#eee8ff!important;font-size:12px!important;line-height:1.65!important}
+.sr-overview-page .ov-hero-buttons{display:flex!important;align-items:center;gap:10px!important;flex-wrap:wrap}
+.sr-overview-page .ov-hero-buttons .ov-button{min-height:38px;padding:0 15px!important;border-radius:10px!important;font-size:11px!important;font-weight:750!important;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .2s,box-shadow .2s,background .2s}
+.sr-overview-page .ov-hero-buttons .ov-button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #160b3c35}
+.sr-overview-page .ov-button-white{background:#fff!important;color:#5034a5!important;border:1px solid #fff!important}
+.sr-overview-page .ov-button-glass{background:#ffffff14!important;color:#fff!important;border:1px solid #ffffff52!important;backdrop-filter:blur(8px)}
+.sr-overview-page .ov-hero-visual{z-index:2!important;position:relative!important;min-width:0!important;width:100%!important;height:100%!important;max-height:245px!important;display:flex!important;align-items:center!important;justify-content:center!important;opacity:1!important}
+.sr-overview-page .ov-hero-visual:before{content:"";position:absolute;width:min(280px,75%);aspect-ratio:1;border-radius:50%;border:1px solid #ffffff2b;background:radial-gradient(circle at 50% 45%,#ffffff20, #ffffff06 60%,transparent 72%);box-shadow:0 0 0 22px #ffffff08,0 0 0 48px #ffffff05;animation:srHeroHalo 7s ease-in-out infinite}
+.sr-overview-page .ov-robot{position:absolute;left:20%;top:23%;z-index:3;filter:drop-shadow(0 15px 24px #160a473d);animation:srHeroFloat 5s ease-in-out infinite}
+.sr-overview-page .ov-robot-face{width:72px!important;height:61px!important;border-radius:19px!important;background:linear-gradient(145deg,#fff,#d9d1ff)!important;border:2px solid #ffffffb8!important;box-shadow:inset 0 -5px 12px #8b72d82a,0 0 0 7px #ffffff13!important;display:flex;align-items:center;justify-content:center;gap:9px;position:relative}
+.sr-overview-page .ov-robot-face i{display:block;width:8px;height:11px;border-radius:5px;background:#6244d4;box-shadow:0 0 10px #927aff}
+.sr-overview-page .ov-robot-face b{position:absolute;bottom:12px;width:18px;height:4px;border-radius:4px;background:#7d68d8}
+.sr-overview-page .ov-robot-body{display:flex;align-items:center;justify-content:center;gap:5px;margin:7px auto 0;padding:5px 9px;width:max-content;border:1px solid #ffffff40;border-radius:8px;background:#ffffff1b;color:#fff;font-size:9px;font-weight:700;backdrop-filter:blur(8px)}
+.sr-overview-page .ov-chat-preview{position:absolute;right:7%;top:24%;z-index:4;width:min(230px,65%)!important;padding:13px!important;border:1px solid #ffffffb0!important;border-radius:16px!important;background:linear-gradient(145deg,#fffffffa,#f6f2ffef)!important;color:#26213a!important;box-shadow:0 18px 42px #1a0c4938!important;transform:rotate(1.2deg);animation:srHeroChat 6s ease-in-out infinite}
+.sr-overview-page .ov-chat-top{display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #ece7f7}
+.sr-overview-page .ov-chat-avatar{width:30px;height:30px;border-radius:10px;background:#ece6ff;color:#704bd2;display:grid;place-items:center}
+.sr-overview-page .ov-chat-top strong{display:block;font-size:10px!important;color:#28213e}
+.sr-overview-page .ov-chat-top small{display:block;font-size:8px!important;color:#7d7a8b}
+.sr-overview-page .ov-online-dot{width:7px;height:7px;border-radius:50%;background:#28c78a;margin-left:auto;box-shadow:0 0 0 4px #28c78a20}
+.sr-overview-page .ov-chat-bubble{max-width:90%;margin:10px 0 0;padding:8px 10px;border-radius:10px 10px 10px 3px;background:#f0edf9;color:#514b65;font-size:9px!important;line-height:1.45}
+.sr-overview-page .ov-chat-bubble.ov-chat-reply{margin-left:auto;background:linear-gradient(135deg,#7958df,#9679f1);color:white;border-radius:10px 10px 3px 10px}
+.sr-overview-page .ov-float{position:absolute;z-index:3;width:37px!important;height:37px!important;border-radius:12px!important;display:grid;place-items:center;background:#ffffffed!important;color:#6d4bd1!important;border:1px solid #ffffffb8!important;box-shadow:0 10px 24px #24104b26!important;animation:srHeroFloat 4.8s ease-in-out infinite}
+.sr-overview-page .ov-float-wa{left:8%;top:32%;animation-delay:-.6s}.sr-overview-page .ov-float-ig{right:12%;top:9%;animation-delay:-1.4s}.sr-overview-page .ov-float-tg{left:16%;bottom:15%;animation-delay:-2s}.sr-overview-page .ov-float-mail{right:4%;bottom:12%;animation-delay:-2.7s}
+.sr-overview-page .ov-slide-arrow{position:absolute!important;z-index:8;top:50%;transform:translateY(-50%);width:30px!important;height:30px!important;border-radius:50%!important;display:grid;place-items:center;background:#ffffff20!important;color:#fff!important;border:1px solid #ffffff55!important;backdrop-filter:blur(6px);opacity:.72;transition:opacity .2s,background .2s}
+.sr-overview-page .ov-hero:hover .ov-slide-arrow{opacity:1}.sr-overview-page .ov-slide-arrow:hover{background:#ffffff40!important}.sr-overview-page .ov-slide-left{left:12px!important}.sr-overview-page .ov-slide-right{right:12px!important}
+.sr-overview-page .ov-dots{position:absolute!important;z-index:8;left:50%;bottom:13px;transform:translateX(-50%);display:flex;align-items:center;gap:6px}
+.sr-overview-page .ov-dots button{width:6px!important;height:6px!important;border-radius:99px!important;border:0!important;background:#ffffff65!important;padding:0!important;transition:width .25s,background .25s}
+.sr-overview-page .ov-dots button.active{width:20px!important;background:#fff!important}
+@keyframes srHeroFloat{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes srHeroChat{0%,100%{translate:0 0;rotate:1.2deg}50%{translate:0 -6px;rotate:0deg}}
+@keyframes srHeroHalo{0%,100%{scale:1;opacity:.75}50%{scale:1.04;opacity:1}}
+@media(max-width:900px){.sr-overview-page .ov-hero{grid-template-columns:minmax(0,1fr) minmax(220px,.72fr)!important;gap:12px!important;padding:24px!important}.sr-overview-page .ov-hero-copy h2{font-size:clamp(24px,3.5vw,32px)!important}.sr-overview-page .ov-chat-preview{right:3%;width:66%!important}.sr-overview-page .ov-robot{left:7%}}
+@media(max-width:640px){.sr-overview-page .ov-hero{grid-template-columns:1fr!important;min-height:310px!important;height:auto!important;padding:22px 20px 35px!important}.sr-overview-page .ov-hero-copy{max-width:100%!important}.sr-overview-page .ov-hero-copy h2{font-size:26px!important;max-width:100%}.sr-overview-page .ov-hero-copy p{max-width:100%;font-size:11px!important}.sr-overview-page .ov-hero-visual{position:absolute!important;right:0!important;bottom:0!important;width:48%!important;height:52%!important;opacity:.55!important;pointer-events:none}.sr-overview-page .ov-chat-preview{width:72%!important;right:4%;top:20%}.sr-overview-page .ov-robot{left:0;top:26%}.sr-overview-page .ov-float{width:28px!important;height:28px!important;border-radius:9px!important}.sr-overview-page .ov-slide-left{left:7px!important}.sr-overview-page .ov-slide-right{right:7px!important}}
+@media(prefers-reduced-motion:reduce){.sr-overview-page .ov-hero-visual:before,.sr-overview-page .ov-robot,.sr-overview-page .ov-chat-preview,.sr-overview-page .ov-float{animation:none!important}}
