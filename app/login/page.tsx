@@ -45,7 +45,6 @@ function Icon({
           <circle cx="12" cy="12" r="3" />
         </svg>
       );
-
     case "eyeOff":
       return (
         <svg {...common}>
@@ -55,7 +54,6 @@ function Icon({
           <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
         </svg>
       );
-
     case "mail":
       return (
         <svg {...common}>
@@ -63,7 +61,6 @@ function Icon({
           <path d="m3 7 9 6 9-6" />
         </svg>
       );
-
     case "lock":
       return (
         <svg {...common}>
@@ -72,7 +69,6 @@ function Icon({
           <path d="M12 14v3" />
         </svg>
       );
-
     case "arrow":
       return (
         <svg {...common}>
@@ -80,7 +76,6 @@ function Icon({
           <path d="m13 6 6 6-6 6" />
         </svg>
       );
-
     case "sparkles":
       return (
         <svg {...common}>
@@ -89,7 +84,6 @@ function Icon({
           <path d="m5 2 .7 1.8L7.5 4.5l-1.8.7L5 7l-.7-1.8L2.5 4.5l1.8-.7L5 2Z" />
         </svg>
       );
-
     case "message":
       return (
         <svg {...common}>
@@ -97,14 +91,12 @@ function Icon({
           <path d="M8 11h8M8 14h5" />
         </svg>
       );
-
     case "zap":
       return (
         <svg {...common}>
           <path d="m13 2-9 12h7l-1 8 10-13h-7l0-7Z" />
         </svg>
       );
-
     case "shield":
       return (
         <svg {...common}>
@@ -113,16 +105,14 @@ function Icon({
         </svg>
       );
   }
-
-  return null;
 }
+
 
 export default function LoginPage() {
   const router = useRouter();
-
   const { branding, loading: brandingLoading } = useBranding();
-
   const companyName = branding.companyName || "SleepReply AI";
+
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -133,11 +123,9 @@ export default function LoginPage() {
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     setError("");
 
     const normalizedEmail = email.trim().toLowerCase();
-
     if (!normalizedEmail || !password) {
       setError("Please enter your email and password.");
       return;
@@ -147,12 +135,10 @@ export default function LoginPage() {
 
     try {
       const supabase = createClient();
-
-      const { error: signInError } =
-        await supabase.auth.signInWithPassword({
-          email: normalizedEmail,
-          password,
-        });
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
 
       if (signInError) {
         setError(
@@ -160,16 +146,12 @@ export default function LoginPage() {
             ? "Email or password is incorrect. If you are new, create an account first."
             : signInError.message
         );
-
         return;
       }
 
-      // Successful authentication.
-      // Redirect to the dashboard page created at:
-      // app/dashboard/dashboard/page.tsx
-
-      router.replace("/dashboard/dashboard");
-
+      // Supabase SSR browser client stores the session in cookies so server
+      // routes using the matching Supabase SSR client can read the user session.
+      router.replace("/dashboard");
       router.refresh();
     } catch (loginError) {
       setError(
@@ -198,29 +180,15 @@ export default function LoginPage() {
 
       <div className="sr-auth-container">
         <section className="sr-auth-left">
-          <Link
-            href="/"
-            className="sr-auth-logo"
-            aria-label={`${companyName} home`}
-          >
+          <Link href="/" className="sr-auth-logo" aria-label={`${companyName} home`}>
             <div className="sr-auth-logo-icon">
               {branding.logoUrl ? (
-                <img
-                  src={branding.logoUrl}
-                  alt={`${companyName} logo`}
-                  style={{
-                    width: 28,
-                    height: 28,
-                    objectFit: "contain",
-                  }}
-                />
+                <img src={branding.logoUrl} alt={`${companyName} logo`} style={{ width: 28, height: 28, objectFit: "contain" }} />
               ) : (
                 <Icon name="message" size={22} />
               )}
-
               <span />
             </div>
-
             <span>{companyName}</span>
           </Link>
 
@@ -246,7 +214,6 @@ export default function LoginPage() {
                 <div className="sr-auth-feature-icon">
                   <Icon name="zap" size={18} />
                 </div>
-
                 <section>
                   <strong>Always-on AI replies</strong>
                   <span>Respond to customers around the clock.</span>
@@ -257,7 +224,6 @@ export default function LoginPage() {
                 <div className="sr-auth-feature-icon">
                   <Icon name="message" size={18} />
                 </div>
-
                 <section>
                   <strong>One unified inbox</strong>
                   <span>Manage customer conversations in one place.</span>
@@ -268,12 +234,9 @@ export default function LoginPage() {
                 <div className="sr-auth-feature-icon">
                   <Icon name="shield" size={18} />
                 </div>
-
                 <section>
                   <strong>Built for growing businesses</strong>
-                  <span>
-                    Automate support without losing your brand voice.
-                  </span>
+                  <span>Automate support without losing your brand voice.</span>
                 </section>
               </div>
             </div>
@@ -281,15 +244,12 @@ export default function LoginPage() {
             <div className="sr-auth-preview">
               <div className="sr-auth-preview-header">
                 <div className="sr-auth-preview-avatar">AI</div>
-
                 <div>
                   <strong>{companyName} Assistant</strong>
-
                   <span>
                     <i /> Online and ready
                   </span>
                 </div>
-
                 <div className="sr-auth-preview-sparkle">
                   <Icon name="sparkles" size={17} />
                 </div>
@@ -319,16 +279,11 @@ export default function LoginPage() {
         <section className="sr-auth-right">
           <div className="sr-auth-form-wrapper">
             <div className="sr-auth-mobile-logo">
-              <Link
-                href="/"
-                className="sr-auth-logo"
-                aria-label={`${companyName} home`}
-              >
+              <Link href="/" className="sr-auth-logo" aria-label={`${companyName} home`}>
                 <div className="sr-auth-logo-icon">
                   <Icon name="message" size={21} />
                   <span />
                 </div>
-
                 <span>
                   SleepReply<span className="sr-auth-logo-ai">AI</span>
                 </span>
@@ -339,9 +294,7 @@ export default function LoginPage() {
               <div className="sr-auth-welcome-icon">
                 <Icon name="lock" size={21} />
               </div>
-
               <h2>Welcome back</h2>
-
               <p>
                 {branding.welcomeMessage ||
                   `Sign in to your ${companyName} workspace and pick up where you left off.`}
@@ -351,10 +304,8 @@ export default function LoginPage() {
             <form className="sr-auth-form" onSubmit={handleLogin}>
               <label>
                 Email address
-
                 <div className="sr-auth-input-wrapper">
                   <Icon name="mail" size={17} />
-
                   <input
                     type="email"
                     placeholder="you@company.com"
@@ -368,10 +319,8 @@ export default function LoginPage() {
 
               <label>
                 Password
-
                 <div className="sr-auth-input-wrapper">
                   <Icon name="lock" size={17} />
-
                   <input
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
@@ -380,7 +329,6 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     required
                   />
-
                   <button
                     type="button"
                     onClick={() => setShowPassword((visible) => !visible)}
@@ -398,10 +346,8 @@ export default function LoginPage() {
                     checked={rememberMe}
                     onChange={(event) => setRememberMe(event.target.checked)}
                   />
-
                   <span>Remember me</span>
                 </label>
-
                 <Link href="/forgot-password">Forgot password?</Link>
               </div>
 
@@ -411,11 +357,7 @@ export default function LoginPage() {
                 </div>
               ) : null}
 
-              <button
-                className="sr-auth-submit"
-                type="submit"
-                disabled={loading || brandingLoading}
-              >
+              <button className="sr-auth-submit" type="submit" disabled={loading || brandingLoading}>
                 {loading ? (
                   <>
                     <span className="sr-auth-spinner" />
@@ -446,7 +388,6 @@ export default function LoginPage() {
 
             <div className="sr-auth-signup">
               Don&apos;t have an account?
-
               <Link href="/signup">
                 Create an account <Icon name="arrow" size={14} />
               </Link>

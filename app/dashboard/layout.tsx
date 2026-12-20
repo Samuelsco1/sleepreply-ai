@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import "./dashboard.css";
+// Dashboard styles are included in app/globals.css, imported by the root layout.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBranding } from "@/lib/installation/use-branding";
