@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useRef, useEffect } from "react";
+import "./inbox.css";
 import { useInboxConversations } from "@/hooks/use-inbox-conversations";
 type IconProps = { size?: number; className?: string; style?: React.CSSProperties };
 function InlineIcon({ name, size = 18, className, style }: IconProps & { name: string }) {
@@ -520,7 +521,7 @@ export default function InboxPage() {
   }
 
   return (
-    <div className="sr-inbox">
+    <div className={`sr-inbox ${showMobileChat ? "sr-mobile-chat-open" : ""}`}>
       {/* Toast */}
       {toast && <div className="sr-toast">{toast}</div>}
 
