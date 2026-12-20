@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
+  Activity,
+  MessageSquareText,
+  Clock3,
+  Users,
+  Workflow,
+  WandSparkles,
   Bot,
   Check,
   ChevronDown,
@@ -287,6 +293,19 @@ export default function AutomationPage() {
     setShowModal(true);
   };
 
+  const applyTemplate = (template: {
+    name: string;
+    description: string;
+    trigger_type: string;
+    trigger_value: string;
+    action_type: string;
+    action_value: string;
+  }) => {
+    setEditingRule(null);
+    setRuleForm({ ...template, is_active: false });
+    setShowModal(true);
+  };
+
   const openEditModal = (rule: AutomationRule) => {
     setEditingRule(rule);
 
@@ -377,57 +396,53 @@ export default function AutomationPage() {
   };
 
   const toggleRule = async (rule: AutomationRule) => {
-    if (!workspaceId) {
-      notify("Workspace not found. Refresh the page or sign in again.", true);
+    if (!workspaceId) return;
+
+    const { error: updateError } = await supabase
+      .from("automation_rules")
+      .update({ is_active: !rule.is_active })
+      .eq("id", rule.id)
+      .eq("workspace_id", workspaceId);
+
+    if (updateError) {
+      notify(updateError.message, true);
       return;
     }
 
-    const nextActiveState = !rule.is_active;
+    setRules((current) =>
+      current.map((item) =>
+        item.id === rule.id
+          ? { ...item, is_active: !item.is_active }
+          : item
+      )
+    );
 
-    try {
-      const { error: updateError } = await supabase
-        .from("automation_rules")
-        .update({ is_active: nextActiveState })
-        .eq("id", rule.id)
-        .eq("workspace_id", workspaceId);
-
-      if (updateError) throw updateError;
-
-      setRules((current) =>
-        current.map((item) =>
-          item.id === rule.id ? { ...item, is_active: nextActiveState } : item
-        )
-      );
-      notify(nextActiveState ? "Automation activated." : "Automation paused.");
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Unable to update automation status.", true);
-    }
+    notify(rule.is_active ? "Automation paused." : "Automation activated.");
   };
 
   const deleteRule = async (rule: AutomationRule) => {
-    if (!workspaceId) {
-      notify("Workspace not found. Refresh the page or sign in again.", true);
-      return;
-    }
+    if (!workspaceId) return;
 
     const confirmed = window.confirm(
       `Delete "${rule.name}"? This action cannot be undone.`
     );
+
     if (!confirmed) return;
 
-    try {
-      const { error: deleteError } = await supabase
-        .from("automation_rules")
-        .delete()
-        .eq("id", rule.id)
-        .eq("workspace_id", workspaceId);
+    const { error: deleteError } = await supabase
+      .from("automation_rules")
+      .delete()
+      .eq("id", rule.id)
+      .eq("workspace_id", workspaceId);
 
-      if (deleteError) throw deleteError;
-      setRules((current) => current.filter((item) => item.id !== rule.id));
-      notify("Automation deleted.");
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Unable to delete automation.", true);
+    if (deleteError) {
+      notify(deleteError.message, true);
+      return;
     }
+
+    setRules((current) => current.filter((item) => item.id !== rule.id));
+
+    notify("Automation deleted.");
   };
 
   const saveAISettings = async () => {
@@ -482,7 +497,7 @@ export default function AutomationPage() {
   }
 
   return (
-    <div className="sr-automation-page mx-auto w-full max-w-[1500px] space-y-7 pb-12">
+    <div className="sr-automation-page mx-auto w-full max-w-[1600px] pb-12">
       {(success || error) && (
         <div
           className={cn(
@@ -675,6 +690,67 @@ export default function AutomationPage() {
           </div>
         </div>
       </div>
+
+      {/* Automation starter templates and workflow capabilities */}
+      <section className="sr-automation-starters">
+        <div className="sr-automation-section-heading">
+          <div>
+            <span className="sr-automation-eyebrow">GET STARTED FASTER</span>
+            <h2>Automation templates</h2>
+            <p>Launch a useful workflow in seconds, then customize it for your business.</p>
+          </div>
+          <Badge color="purple"><WandSparkles className="mr-1 h-3 w-3" /> Quick setup</Badge>
+        </div>
+        <div className="sr-automation-template-grid">
+          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
+            name: "Welcome new customers", description: "Greet first-time customers and introduce how we can help.",
+            trigger_type: "first_message", trigger_value: "", action_type: "ai_reply", action_value: ""
+          })}>
+            <span className="sr-automation-template-icon violet"><MessageSquareText /></span>
+            <span className="sr-automation-template-copy"><strong>Welcome customers</strong><small>Friendly first-message greeting</small></span>
+            <span className="sr-automation-template-arrow">＋</span>
+          </button>
+          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
+            name: "Capture interested leads", description: "Respond to pricing or product enquiries and help qualify interested prospects.",
+            trigger_type: "keyword", trigger_value: "price, pricing, interested", action_type: "ai_reply", action_value: ""
+          })}>
+            <span className="sr-automation-template-icon blue"><Users /></span>
+            <span className="sr-automation-template-copy"><strong>Qualify new leads</strong><small>Handle product and pricing enquiries</small></span>
+            <span className="sr-automation-template-arrow">＋</span>
+          </button>
+          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
+            name: "Escalate complex requests", description: "Route sensitive, complicated, or unresolved customer requests to a human agent.",
+            trigger_type: "unanswered", trigger_value: "", action_type: "handover", action_value: ""
+          })}>
+            <span className="sr-automation-template-icon amber"><ShieldCheck /></span>
+            <span className="sr-automation-template-copy"><strong>Human handover</strong><small>Escalate unresolved conversations</small></span>
+            <span className="sr-automation-template-arrow">＋</span>
+          </button>
+          <button type="button" className="sr-automation-template" onClick={() => applyTemplate({
+            name: "After-hours assistant", description: "Let the assistant handle customer messages received outside business hours.",
+            trigger_type: "outside_hours", trigger_value: "", action_type: "ai_reply", action_value: ""
+          })}>
+            <span className="sr-automation-template-icon green"><Clock3 /></span>
+            <span className="sr-automation-template-copy"><strong>After-hours replies</strong><small>Keep conversations moving 24/7</small></span>
+            <span className="sr-automation-template-arrow">＋</span>
+          </button>
+        </div>
+      </section>
+
+      <section className="sr-automation-capabilities">
+        <div className="sr-automation-capability">
+          <Activity />
+          <div><strong>Workflow control</strong><span>Pause, activate, edit, and manage each rule.</span></div>
+        </div>
+        <div className="sr-automation-capability">
+          <Bot />
+          <div><strong>AI-powered responses</strong><span>Use your assistant settings and brand voice.</span></div>
+        </div>
+        <div className="sr-automation-capability">
+          <ShieldCheck />
+          <div><strong>Human-safe escalation</strong><span>Keep sensitive conversations in human hands.</span></div>
+        </div>
+      </section>
 
       {/* Rules section */}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
