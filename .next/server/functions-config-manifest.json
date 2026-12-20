@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "functions": {
+    "/api/ai/reply": {},
+    "/api/branding": {},
+    "/api/inbox/conversations/[id]/messages": {},
+    "/api/inbox/conversations": {},
+    "/api/installation/setup": {},
+    "/api/installation/status": {},
+    "/api/social/send": {},
+    "/api/webhooks/telegram": {},
+    "/api/webhooks/tiktok": {},
+    "/api/webhooks/twitter": {},
+    "/api/channels/connect/telegram/webhook": {},
+    "/api/channels/connect/telegram": {},
+    "/api/setup": {},
+    "/api/webhooks/meta": {}
+  }
+}
