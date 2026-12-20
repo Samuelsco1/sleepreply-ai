@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBranding } from "@/lib/installation/use-branding";
+import "./dashboard.css";
 
 type IconName =
   | "dashboard"
@@ -286,8 +287,10 @@ export default function DashboardShell({
 }) {
   const pathname = usePathname();
   const { branding, loading: brandingLoading } = useBranding();
+
   const companyName = branding.companyName || "SleepReply AI";
   const companyInitial = companyName.trim().charAt(0).toUpperCase() || "B";
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
@@ -330,9 +333,7 @@ export default function DashboardShell({
               </span>
             )}
 
-            <span className="sr-brand-text">
-              {companyName}
-            </span>
+            <span className="sr-brand-text">{companyName}</span>
           </Link>
 
           <button
@@ -349,7 +350,9 @@ export default function DashboardShell({
 
           <div className="sr-workspace-info">
             <span className="sr-workspace-label">Workspace</span>
-            <span className="sr-workspace-name">{brandingLoading ? "Loading workspace…" : companyName}</span>
+            <span className="sr-workspace-name">
+              {brandingLoading ? "Loading workspace…" : companyName}
+            </span>
           </div>
 
           <Icon name="chevron" size={16} className="sr-workspace-chevron" />
