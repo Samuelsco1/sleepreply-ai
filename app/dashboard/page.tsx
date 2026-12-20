@@ -264,6 +264,37 @@ export default function DashboardOverview() {
         <div className="ov-chart"><div className="ov-chart-y"><span>1,000</span><span>750</span><span>500</span><span>250</span><span>0</span></div><svg viewBox="0 0 420 190" preserveAspectRatio="none" role="img" aria-label="Illustrative message activity chart"><defs><linearGradient id="ov-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5578ff" stopOpacity=".35"/><stop offset="100%" stopColor="#5578ff" stopOpacity=".02"/></linearGradient></defs>{[18,57,96,135,174].map(y=><line key={y} x1="0" y1={y} x2="420" y2={y} stroke="#edf1fa" strokeDasharray="3 4"/>)}<path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52 L420 180 L0 180 Z" fill="url(#ov-chart-fill)"/><path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52" fill="none" stroke="#5578ff" strokeWidth="3"/><circle cx="345" cy="40" r="6" fill="#5578ff" stroke="white" strokeWidth="3"/></svg><div className="ov-chart-tooltip">{stats.totalMessages.toLocaleString()} messages</div></div><div className="ov-chart-x"><span>Day 1</span><span>Day 2</span><span>Day 3</span><span>Day 4</span><span>Day 5</span><span>Day 6</span><span>Today</span></div>
         <div className="ov-chart-summary"><div><small>Messages loaded</small><strong>{stats.totalMessages.toLocaleString()}</strong></div><div><small>AI reply share</small><strong>{stats.totalMessages?Math.round(stats.aiReplies/stats.totalMessages*100):0}%</strong></div></div>
       </section>
+
+
+      <section className="ov-panel ov-insights">
+        <div className="ov-panel-heading">
+          <div><h2>Live AI Insights</h2><p>A quick look at your workspace performance.</p></div>
+          <span className="ov-insights-live"><i/> Workspace snapshot</span>
+        </div>
+        <div className="ov-insights-metrics">
+          <div className="ov-insight-metric">
+            <span className="ov-insight-icon purple"><Bot size={17}/></span>
+            <div><small>AI reply share</small><strong>{stats.totalMessages ? Math.round(stats.aiReplies / stats.totalMessages * 100) : 0}%</strong><p>Of messages loaded</p></div>
+          </div>
+          <div className="ov-insight-metric">
+            <span className="ov-insight-icon blue"><MessageSquare size={17}/></span>
+            <div><small>Messages handled</small><strong>{stats.totalMessages.toLocaleString()}</strong><p>Recent workspace messages</p></div>
+          </div>
+          <div className="ov-insight-metric">
+            <span className="ov-insight-icon green"><Users size={17}/></span>
+            <div><small>Customer reach</small><strong>{stats.customers.toLocaleString()}</strong><p>Contacts in your workspace</p></div>
+          </div>
+        </div>
+        <div className="ov-insights-tip">
+          <span><Sparkles size={16}/></span>
+          <p><strong>{stats.activeChannels > 0 ? "Your workspace is connected." : "Connect a channel to get started."}</strong>
+            {stats.activeChannels > 0
+              ? " Keep your AI assistant trained and active to respond faster and capture more leads."
+              : " Connect a messaging platform to start receiving conversations and unlock more useful activity insights."}</p>
+          <Link href={stats.activeChannels > 0 ? "/dashboard/automation" : "/dashboard/integrations"} aria-label={stats.activeChannels > 0 ? "Configure automation" : "Connect channel"}><ArrowRight size={16}/></Link>
+        </div>
+      </section>
+
       <section className="ov-panel ov-ai-panel"><div className="ov-panel-heading"><div><h2>AI Assistant</h2><p>Workspace AI configuration</p></div><span className={`ov-status-pill ${aiSettings?"open":"human"}`}>{aiSettings?"Configured":"Setup needed"}</span></div>
         <div className="ov-ai-profile"><div className="ov-ai-avatar"><Bot size={27}/><i/></div><div><strong>{aiSettings?.business_name||"Your AI Assistant"}</strong><small>{aiMode}</small></div></div>
         <div className="ov-ai-state"><span><ShieldCheck size={17}/> AI configuration</span><b className={aiSettings?"configured":"not-configured"}>{aiSettings?"Ready":"Not configured"}</b></div>

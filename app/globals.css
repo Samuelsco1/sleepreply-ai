@@ -3834,3 +3834,25 @@ select:focus-visible {
 @media(max-width:900px){.sr-overview-page{padding:22px 18px}.sr-overview-page .ov-page-header{flex-direction:column}.sr-overview-page .ov-header-actions{width:100%;justify-content:flex-start}.sr-overview-page .ov-search{flex:1;width:auto;max-width:320px}.sr-overview-page .ov-main-grid,.sr-overview-page .ov-bottom-grid{grid-template-columns:1fr}.sr-overview-page .ov-hero{grid-template-columns:1fr minmax(190px,.65fr)}}
 @media(max-width:650px){.sr-overview-page{padding:18px 13px}.sr-overview-page .ov-page-header h1{font-size:25px;letter-spacing:-.7px}.sr-overview-page .ov-page-header p{font-size:12px}.sr-overview-page .ov-header-actions{gap:7px}.sr-overview-page .ov-search{min-width:0}.sr-overview-page .ov-search kbd{display:none}.sr-overview-page .ov-hero{grid-template-columns:1fr;min-height:0;padding:26px 22px 42px}.sr-overview-page .ov-hero-visual{min-height:180px;margin-top:4px}.sr-overview-page .ov-hero h2{font-size:29px}.sr-overview-page .ov-hero-copy>p{font-size:12px}.sr-overview-page .ov-stats-grid{grid-template-columns:1fr 1fr;gap:10px}.sr-overview-page .ov-stat{padding:14px 12px;gap:9px}.sr-overview-page .ov-stat-icon{width:34px;height:34px;flex-basis:34px}.sr-overview-page .ov-stat-content strong{font-size:20px}.sr-overview-page .ov-stat-content span{font-size:10px}.sr-overview-page .ov-stat-content small{font-size:9px}.sr-overview-page .ov-panel{padding:17px}.sr-overview-page .ov-channel-grid{grid-template-columns:1fr 1fr}.sr-overview-page .ov-footer-cta{align-items:flex-start;flex-wrap:wrap;padding:18px}.sr-overview-page .ov-footer-cta>div:nth-child(2){flex-basis:calc(100% - 65px)}.sr-overview-page .ov-footer-actions{width:100%}.sr-overview-page .ov-footer{flex-direction:column;align-items:flex-start}.sr-overview-page .ov-conversation-status{display:none}}
 @media(max-width:380px){.sr-overview-page .ov-stats-grid{grid-template-columns:1fr}.sr-overview-page .ov-search span{font-size:10px}.sr-overview-page .ov-icon-button{width:38px;height:38px}.sr-overview-page .ov-button{padding:9px 11px}.sr-overview-page .ov-quick-grid{grid-template-columns:1fr}}
+
+
+/* Live AI Insights panel: fills the open right-hand dashboard area */
+.sr-overview-page .ov-insights{grid-column:2;grid-row:2;align-self:stretch;display:flex;flex-direction:column;gap:18px;min-height:100%;padding:22px}
+.sr-overview-page .ov-ai-panel{grid-column:1;grid-row:2}
+.sr-overview-page .ov-insights-live{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #e8e5f8;border-radius:999px;background:#faf9ff;color:#7c6be7;font-size:10px;font-weight:700;white-space:nowrap}
+.sr-overview-page .ov-insights-live i{width:6px;height:6px;border-radius:50%;background:#28c99a;box-shadow:0 0 0 3px #e1f8ef}
+.sr-overview-page .ov-insights-metrics{display:grid;grid-template-columns:1fr;gap:12px}
+.sr-overview-page .ov-insight-metric{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #f0eef7;border-radius:12px;background:linear-gradient(110deg,#fff,#fcfbff)}
+.sr-overview-page .ov-insight-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px}
+.sr-overview-page .ov-insight-icon.purple{color:#8064e9;background:#f0ebff}
+.sr-overview-page .ov-insight-icon.blue{color:#4e85e9;background:#eaf2ff}
+.sr-overview-page .ov-insight-icon.green{color:#19a981;background:#e6f8f1}
+.sr-overview-page .ov-insight-metric small{display:block;color:#77768b;font-size:11px}
+.sr-overview-page .ov-insight-metric strong{display:block;margin:3px 0;color:#24213b;font-size:22px;line-height:1.15}
+.sr-overview-page .ov-insight-metric p{margin:0;color:#9996a8;font-size:10px}
+.sr-overview-page .ov-insights-tip{display:flex;align-items:flex-start;gap:10px;margin-top:auto;padding:13px;border-radius:12px;background:#f7f5ff;color:#77718f}
+.sr-overview-page .ov-insights-tip>span{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:8px;background:#e9e2ff;color:#7c61e8}
+.sr-overview-page .ov-insights-tip p{flex:1;margin:0;font-size:11px;line-height:1.65}
+.sr-overview-page .ov-insights-tip p strong{display:block;color:#35304f;font-size:11px;margin-bottom:2px}
+.sr-overview-page .ov-insights-tip>a{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#fff;color:#7c61e8;border:1px solid #ebe6fb}
+@media(max-width:900px){.sr-overview-page .ov-insights{grid-column:1;grid-row:auto}.sr-overview-page .ov-ai-panel{grid-column:1;grid-row:auto}}
