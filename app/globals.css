@@ -3856,3 +3856,79 @@ select:focus-visible {
 .sr-overview-page .ov-insights-tip p strong{display:block;color:#35304f;font-size:11px;margin-bottom:2px}
 .sr-overview-page .ov-insights-tip>a{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#fff;color:#7c61e8;border:1px solid #ebe6fb}
 @media(max-width:900px){.sr-overview-page .ov-insights{grid-column:1;grid-row:auto}.sr-overview-page .ov-ai-panel{grid-column:1;grid-row:auto}}
+
+
+/* FINAL OVERVIEW SPACING + COMPACT INSIGHTS LAYOUT */
+.sr-overview-page .ov-main-grid,
+.sr-overview-page .ov-bottom-grid {
+  gap: 16px !important;
+  margin-bottom: 16px !important;
+  align-items: start !important;
+}
+.sr-overview-page .ov-main-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr) !important;
+  grid-auto-rows: auto !important;
+}
+.sr-overview-page .ov-main-grid > .ov-panel {
+  align-self: start !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+.sr-overview-page .ov-insights {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  gap: 12px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 18px !important;
+}
+.sr-overview-page .ov-insights-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.sr-overview-page .ov-insight-metric {
+  min-width: 0 !important;
+  padding: 11px !important;
+  gap: 9px !important;
+}
+.sr-overview-page .ov-insight-icon {
+  width: 32px !important;
+  height: 32px !important;
+  flex-basis: 32px !important;
+}
+.sr-overview-page .ov-insight-metric strong {
+  font-size: 20px !important;
+}
+.sr-overview-page .ov-insights-tip {
+  margin-top: 0 !important;
+  padding: 11px !important;
+}
+.sr-overview-page .ov-ai-panel {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+}
+.sr-overview-page .ov-panel-heading {
+  margin-bottom: 14px !important;
+}
+.sr-overview-page .ov-recent,
+.sr-overview-page .ov-activity,
+.sr-overview-page .ov-ai-panel,
+.sr-overview-page .ov-insights {
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .sr-overview-page .ov-main-grid,
+  .sr-overview-page .ov-bottom-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .sr-overview-page .ov-insights,
+  .sr-overview-page .ov-ai-panel {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+}
+@media (max-width: 600px) {
+  .sr-overview-page .ov-insights-metrics {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
