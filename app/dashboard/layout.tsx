@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./dashboard.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -26,7 +27,11 @@ type IconName =
   | "moon"
   | "arrowUp"
   | "zap"
-  | "message";
+  | "message"
+  | "robot"
+  | "cloud"
+  | "package"
+  | "target";
 
 function Icon({
   name,
@@ -73,6 +78,7 @@ function Icon({
       );
 
     case "bot":
+    case "robot":
       return (
         <svg {...props}>
           <rect x="4" y="7" width="16" height="13" rx="3" />
@@ -210,6 +216,30 @@ function Icon({
         </svg>
       );
 
+    case "cloud":
+      return (
+        <svg {...props}>
+          <path d="M20 16.5a4.5 4.5 0 0 0-1.5-8.7A6.5 6.5 0 0 0 6 6.5a5 5 0 0 0 0 10h14Z" />
+        </svg>
+      );
+
+    case "package":
+      return (
+        <svg {...props}>
+          <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+          <path d="M3 8v8l9 5 9-5V8M12 13v8" />
+        </svg>
+      );
+
+    case "target":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1" />
+        </svg>
+      );
+
     default:
       return null;
   }
@@ -220,67 +250,31 @@ const mainNavigation = [
     title: "WORKSPACE",
     items: [
       { label: "Overview", href: "/dashboard", icon: "dashboard" as IconName },
-      {
-        label: "Inbox",
-        href: "/dashboard/inbox",
-        icon: "inbox" as IconName,
-        badge: "12",
-      },
-      {
-        label: "Contacts & Leads",
-        href: "/dashboard/contacts",
-        icon: "users" as IconName,
-      },
+      { label: "Inbox", href: "/dashboard/inbox", icon: "inbox" as IconName, badge: "12" },
+      { label: "Contacts", href: "/dashboard/contacts", icon: "users" as IconName },
+      { label: "Leads", href: "/dashboard/leads", icon: "target" as IconName },
+      { label: "Products", href: "/dashboard/products", icon: "package" as IconName },
     ],
   },
   {
     title: "AI AUTOMATION",
     items: [
-      {
-        label: "AI Auto-Reply",
-        href: "/dashboard/automation",
-        icon: "bot" as IconName,
-      },
-      {
-        label: "Train Your AI",
-        href: "/dashboard/knowledge",
-        icon: "brain" as IconName,
-      },
-      {
-        label: "Integrations",
-        href: "/dashboard/integrations",
-        icon: "plug" as IconName,
-      },
+      { label: "AI Auto-Reply", href: "/dashboard/automation", icon: "bot" as IconName },
+      { label: "AI Agent", href: "/dashboard/ai-agent", icon: "robot" as IconName },
+      { label: "Train Your AI", href: "/dashboard/train-ai", icon: "brain" as IconName },
+      { label: "Sales Robot", href: "/dashboard/sales-robot", icon: "sparkles" as IconName },
+      { label: "Cloud Browser", href: "/dashboard/cloud-browser", icon: "cloud" as IconName },
+      { label: "Integrations", href: "/dashboard/integrations", icon: "plug" as IconName },
     ],
   },
   {
     title: "BUSINESS",
     items: [
-      {
-        label: "Analytics",
-        href: "/dashboard/analytics",
-        icon: "chart" as IconName,
-      },
-      {
-        label: "Billing & Plans",
-        href: "/dashboard/billing",
-        icon: "card" as IconName,
-      },
-      {
-        label: "Team Management",
-        href: "/dashboard/team",
-        icon: "users" as IconName,
-      },
-      {
-        label: "Settings",
-        href: "/dashboard/settings",
-        icon: "settings" as IconName,
-      },
-      {
-        label: "Help & Support",
-        href: "/dashboard/help",
-        icon: "help" as IconName,
-      },
+      { label: "Analytics", href: "/dashboard/analytics", icon: "chart" as IconName },
+      { label: "Billing & Plans", href: "/dashboard/billing", icon: "card" as IconName },
+      { label: "Team Management", href: "/dashboard/team", icon: "users" as IconName },
+      { label: "Settings", href: "/dashboard/settings", icon: "settings" as IconName },
+      { label: "Help & Support", href: "/dashboard/help-support", icon: "help" as IconName },
     ],
   },
 ];
@@ -292,16 +286,37 @@ export default function DashboardShell({
 }) {
   const pathname = usePathname();
   const { branding, loading: brandingLoading } = useBranding();
+
   const companyName = branding.companyName || "SleepReply AI";
   const companyInitial = companyName.trim().charAt(0).toUpperCase() || "B";
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === href;
-
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  const currentPage = mainNavigation
+    .flatMap((section) => section.items)
+    .find((item) => isActive(item.href))?.label;
+
+  const pageTitle =
+    currentPage ||
+    pathname
+      .split("/")
+      .filter(Boolean)
+      .slice(1)
+      .map((segment) =>
+        segment.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+      )
+      .join(" / ") ||
+    "Overview";
 
   return (
     <div className="sr-dashboard">
@@ -309,23 +324,16 @@ export default function DashboardShell({
         <div
           className="sr-sidebar-overlay"
           onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
         />
       )}
 
       <aside className={`sr-sidebar ${sidebarOpen ? "sr-sidebar-open" : ""}`}>
         <div className="sr-sidebar-brand">
-          <Link
-            href="/"
-            className="sr-brand"
-            onClick={() => setSidebarOpen(false)}
-          >
+          <Link href="/" className="sr-brand" onClick={() => setSidebarOpen(false)}>
             {branding.logoUrl ? (
               <span className="sr-brand-logo-frame" aria-hidden="true">
-                <img
-                  src={branding.logoUrl}
-                  alt=""
-                  className="sr-brand-logo"
-                />
+                <img src={branding.logoUrl} alt="" className="sr-brand-logo" />
               </span>
             ) : (
               <span className="sr-brand-icon">
@@ -336,9 +344,7 @@ export default function DashboardShell({
               </span>
             )}
 
-            <span className="sr-brand-text">
-              {companyName}
-            </span>
+            <span className="sr-brand-text">{companyName}</span>
           </Link>
 
           <button
@@ -350,18 +356,18 @@ export default function DashboardShell({
           </button>
         </div>
 
-        <button className="sr-workspace-switcher">
+        <button className="sr-workspace-switcher" type="button">
           <div className="sr-workspace-avatar">{companyInitial}</div>
-
           <div className="sr-workspace-info">
             <span className="sr-workspace-label">Workspace</span>
-            <span className="sr-workspace-name">{brandingLoading ? "Loading workspace…" : companyName}</span>
+            <span className="sr-workspace-name">
+              {brandingLoading ? "Loading workspace…" : companyName}
+            </span>
           </div>
-
           <Icon name="chevron" size={16} className="sr-workspace-chevron" />
         </button>
 
-        <nav className="sr-sidebar-nav">
+        <nav className="sr-sidebar-nav" aria-label="Dashboard navigation">
           {mainNavigation.map((section) => (
             <div className="sr-nav-section" key={section.title}>
               <p className="sr-nav-section-title">{section.title}</p>
@@ -374,9 +380,8 @@ export default function DashboardShell({
                     key={item.href}
                     href={item.href}
                     onClick={() => setSidebarOpen(false)}
-                    className={`sr-nav-link ${
-                      active ? "sr-nav-link-active" : ""
-                    }`}
+                    className={`sr-nav-link ${active ? "sr-nav-link-active" : ""}`}
+                    aria-current={active ? "page" : undefined}
                   >
                     <Icon
                       name={item.icon}
@@ -386,7 +391,7 @@ export default function DashboardShell({
 
                     <span>{item.label}</span>
 
-                    {item.badge && (
+                    {"badge" in item && item.badge && (
                       <span className="sr-nav-badge">{item.badge}</span>
                     )}
 
@@ -418,11 +423,6 @@ export default function DashboardShell({
             </Link>
           </div>
 
-          <Link href="/dashboard/help" className="sr-help-link">
-            <Icon name="help" size={17} />
-            <span>Help & Support</span>
-          </Link>
-
           <div className="sr-sidebar-profile">
             <div className="sr-profile-avatar">{companyInitial}</div>
 
@@ -431,7 +431,7 @@ export default function DashboardShell({
               <span className="sr-profile-email">owner@example.com</span>
             </div>
 
-            <button className="sr-profile-menu" aria-label="Profile options">
+            <button className="sr-profile-menu" aria-label="Profile options" type="button">
               <Icon name="chevron" size={17} />
             </button>
           </div>
@@ -445,6 +445,7 @@ export default function DashboardShell({
               className="sr-mobile-menu"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
+              type="button"
             >
               <Icon name="menu" size={21} />
             </button>
@@ -452,25 +453,12 @@ export default function DashboardShell({
             <div className="sr-header-breadcrumb">
               <span>Workspace</span>
               <span className="sr-breadcrumb-divider">/</span>
-
-              <strong>
-                {mainNavigation
-                  .flatMap((section) => section.items)
-                  .find((item) => isActive(item.href))?.label ||
-                  pathname
-                    .split("/")
-                    .filter(Boolean)
-                    .slice(1)
-                    .map((segment) => segment.replace(/[-_]/g, " "))
-                    .map((segment) => segment.replace(/\b\w/g, (letter) => letter.toUpperCase()))
-                    .join(" / ") ||
-                  "Overview"}
-              </strong>
+              <strong>{pageTitle}</strong>
             </div>
           </div>
 
           <div className="sr-header-actions">
-            <button className="sr-header-search">
+            <button className="sr-header-search" type="button">
               <Icon name="search" size={17} />
               <span>Search anything</span>
               <kbd>⌘ K</kbd>
@@ -481,6 +469,7 @@ export default function DashboardShell({
                 className="sr-header-icon-button"
                 onClick={() => setNotificationsOpen(!notificationsOpen)}
                 aria-label="Notifications"
+                type="button"
               >
                 <Icon name="bell" size={19} />
                 <span className="sr-notification-dot" />
@@ -497,12 +486,9 @@ export default function DashboardShell({
                     <div className="sr-notification-item-icon">
                       <Icon name="message" size={16} />
                     </div>
-
                     <div>
                       <strong>New conversations</strong>
-                      <p>
-                        You have new customer messages waiting in your inbox.
-                      </p>
+                      <p>You have new customer messages waiting in your inbox.</p>
                     </div>
                   </div>
 
@@ -510,7 +496,6 @@ export default function DashboardShell({
                     <div className="sr-notification-item-icon sr-notification-ai">
                       <Icon name="sparkles" size={16} />
                     </div>
-
                     <div>
                       <strong>AI assistant ready</strong>
                       <p>Your AI workspace is ready to be configured.</p>
@@ -522,8 +507,8 @@ export default function DashboardShell({
 
             <div className="sr-header-divider" />
 
-            <button className="sr-header-profile">
-              <div className="sr-header-avatar">S</div>
+            <button className="sr-header-profile" type="button">
+              <div className="sr-header-avatar">{companyInitial}</div>
               <Icon name="chevron" size={15} />
             </button>
           </div>

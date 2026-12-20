@@ -377,53 +377,57 @@ export default function AutomationPage() {
   };
 
   const toggleRule = async (rule: AutomationRule) => {
-    if (!workspaceId) return;
-
-    const { error: updateError } = await supabase
-      .from("automation_rules")
-      .update({ is_active: !rule.is_active })
-      .eq("id", rule.id)
-      .eq("workspace_id", workspaceId);
-
-    if (updateError) {
-      notify(updateError.message, true);
+    if (!workspaceId) {
+      notify("Workspace not found. Refresh the page or sign in again.", true);
       return;
     }
 
-    setRules((current) =>
-      current.map((item) =>
-        item.id === rule.id
-          ? { ...item, is_active: !item.is_active }
-          : item
-      )
-    );
+    const nextActiveState = !rule.is_active;
 
-    notify(rule.is_active ? "Automation paused." : "Automation activated.");
+    try {
+      const { error: updateError } = await supabase
+        .from("automation_rules")
+        .update({ is_active: nextActiveState })
+        .eq("id", rule.id)
+        .eq("workspace_id", workspaceId);
+
+      if (updateError) throw updateError;
+
+      setRules((current) =>
+        current.map((item) =>
+          item.id === rule.id ? { ...item, is_active: nextActiveState } : item
+        )
+      );
+      notify(nextActiveState ? "Automation activated." : "Automation paused.");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Unable to update automation status.", true);
+    }
   };
 
   const deleteRule = async (rule: AutomationRule) => {
-    if (!workspaceId) return;
+    if (!workspaceId) {
+      notify("Workspace not found. Refresh the page or sign in again.", true);
+      return;
+    }
 
     const confirmed = window.confirm(
       `Delete "${rule.name}"? This action cannot be undone.`
     );
-
     if (!confirmed) return;
 
-    const { error: deleteError } = await supabase
-      .from("automation_rules")
-      .delete()
-      .eq("id", rule.id)
-      .eq("workspace_id", workspaceId);
+    try {
+      const { error: deleteError } = await supabase
+        .from("automation_rules")
+        .delete()
+        .eq("id", rule.id)
+        .eq("workspace_id", workspaceId);
 
-    if (deleteError) {
-      notify(deleteError.message, true);
-      return;
+      if (deleteError) throw deleteError;
+      setRules((current) => current.filter((item) => item.id !== rule.id));
+      notify("Automation deleted.");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Unable to delete automation.", true);
     }
-
-    setRules((current) => current.filter((item) => item.id !== rule.id));
-
-    notify("Automation deleted.");
   };
 
   const saveAISettings = async () => {
