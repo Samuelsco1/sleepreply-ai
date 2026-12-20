@@ -3627,3 +3627,115 @@ select:focus-visible {
     margin-left: 0;
   }
 }
+
+
+/* =========================================================
+   DASHBOARD HEADER + NOTIFICATIONS FIX
+   Keep these styles scoped so landing/auth pages are unchanged.
+========================================================= */
+.sr-dashboard .sr-dashboard-header {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 24px; min-height: 76px; width: 100%;
+  padding: 12px clamp(18px, 2.4vw, 34px);
+}
+.sr-dashboard .sr-header-left { flex: 1 1 auto; min-width: 150px; }
+.sr-dashboard .sr-header-actions {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 12px; flex: 0 0 auto; min-width: 0;
+}
+.sr-dashboard .sr-header-search {
+  width: clamp(190px, 24vw, 300px); height: 42px; flex: 0 1 300px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 13px; border: 1px solid #e8e6f1; border-radius: 12px;
+  background: #faf9ff; color: #77778d; white-space: nowrap;
+}
+.sr-dashboard .sr-header-search span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-dashboard .sr-header-search kbd { flex: 0 0 auto; padding: 2px 5px; border: 1px solid #e4e1ed; border-radius: 5px; background: #fff; color: #77778d; font-size: 10px; }
+.sr-dashboard .sr-notification-wrapper { position: relative; flex: 0 0 auto; }
+.sr-dashboard .sr-header-icon-button { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border: 1px solid #e8e6f1; border-radius: 12px; background: #fff; color: #66647c; }
+.sr-dashboard .sr-header-icon-button:hover { background: #f7f5ff; border-color: #d8d0ff; color: var(--dash-purple); }
+.sr-dashboard .sr-notification-dot { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border: 1.5px solid #fff; border-radius: 50%; background: #28b779; }
+.sr-dashboard .sr-notification-popover {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 250;
+  width: min(360px, calc(100vw - 28px)); padding: 8px;
+  border: 1px solid #e8e6f1; border-radius: 16px; background: #fff;
+  box-shadow: 0 18px 55px rgba(27, 22, 60, .16); color: #17172b;
+}
+.sr-dashboard .sr-notification-popover-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 13px 14px; border-bottom: 1px solid #f0eef6;
+}
+.sr-dashboard .sr-notification-popover-header strong { font-size: 14px; font-weight: 800; }
+.sr-dashboard .sr-notification-popover-header span { color: #9693a7; font-size: 11px; white-space: nowrap; }
+.sr-dashboard .sr-notification-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 12px; border-radius: 11px; min-width: 0;
+}
+.sr-dashboard .sr-notification-item + .sr-notification-item { margin-top: 2px; }
+.sr-dashboard .sr-notification-item:hover { background: #faf9ff; }
+.sr-dashboard .sr-notification-item-icon {
+  display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px;
+  border-radius: 10px; background: #eee9ff; color: #7054f6;
+}
+.sr-dashboard .sr-notification-item-icon.sr-notification-ai { background: #e4f8ef; color: #28a56d; }
+.sr-dashboard .sr-notification-item > div:last-child { flex: 1 1 auto; min-width: 0; }
+.sr-dashboard .sr-notification-item strong { display: block; color: #17172b; font-size: 12px; line-height: 1.4; font-weight: 750; }
+.sr-dashboard .sr-notification-item p { margin: 5px 0 0; color: #77778d; font-size: 11px; line-height: 1.55; overflow-wrap: normal; }
+.sr-dashboard .sr-header-divider { width: 1px; height: 28px; background: #e8e6f1; flex: 0 0 1px; }
+.sr-dashboard .sr-header-profile { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 3px 8px; border: 1px solid #e8e6f1; border-radius: 11px; background: #fff; color: #77778d; }
+.sr-dashboard .sr-header-profile:hover { background: #faf9ff; }
+.sr-dashboard .sr-header-avatar { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 9px; background: #eee9ff; color: #7054f6; font-weight: 800; }
+.sr-dashboard .sr-dashboard-content { flex: 1 1 auto; width: 100%; min-width: 0; }
+.sr-dashboard .sr-dashboard-content > * { min-width: 0; }
+@media (max-width: 900px) {
+  .sr-dashboard .sr-dashboard-header { gap: 12px; padding-inline: 18px; }
+  .sr-dashboard .sr-header-search { width: 210px; flex-basis: 210px; }
+}
+@media (max-width: 760px) {
+  .sr-dashboard .sr-dashboard-header { flex-wrap: wrap; min-height: 66px; padding: 10px 14px; }
+  .sr-dashboard .sr-header-left { flex: 1 1 100%; }
+  .sr-dashboard .sr-header-actions { width: 100%; justify-content: flex-end; }
+  .sr-dashboard .sr-header-search { margin-right: auto; width: auto; flex: 1 1 150px; max-width: 260px; }
+  .sr-dashboard .sr-notification-popover { right: -50px; }
+}
+@media (max-width: 420px) {
+  .sr-dashboard .sr-header-search { max-width: 190px; }
+  .sr-dashboard .sr-header-search kbd { display: none; }
+  .sr-dashboard .sr-header-actions { gap: 8px; }
+  .sr-dashboard .sr-notification-popover { right: -45px; }
+}
+
+/* =========================================================
+   DASHBOARD OVERVIEW NOTIFICATION DROPDOWN CORRECTION
+   Added from the Overview page notification component.
+   Scoped to .sr-overview-page to avoid changing landing/auth UI.
+========================================================= */
+
+/* SleepReply Overview notifications — add to app/globals.css */
+.sr-overview-page .ov-notification-wrap{position:relative;display:inline-flex;flex-shrink:0}
+.sr-overview-page .ov-notification-trigger{position:relative}
+.sr-overview-page .ov-notification-dot{position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#f04452;border:2px solid #fff;box-sizing:content-box}
+.sr-overview-page .ov-notification-popover{position:absolute;z-index:300;right:0;top:calc(100% + 12px);width:min(360px,calc(100vw - 28px));background:#fff;border:1px solid #e8e6f1;border-radius:16px;box-shadow:0 18px 55px rgba(28,24,65,.18);overflow:hidden;color:#17172b}
+.sr-overview-page .ov-notification-heading{display:flex;align-items:center;justify-content:space-between;padding:17px 18px;border-bottom:1px solid #f0eef6}
+.sr-overview-page .ov-notification-heading>div{display:flex;flex-direction:column;gap:4px}
+.sr-overview-page .ov-notification-heading strong{font-size:15px;font-weight:800}
+.sr-overview-page .ov-notification-heading small{font-size:11px;color:#85849a}
+.sr-overview-page .ov-notification-heading button{width:28px;height:28px;border:0;border-radius:8px;background:#f6f4ff;color:#777;font-size:22px;line-height:1}
+.sr-overview-page .ov-notification-list{max-height:340px;overflow-y:auto}
+.sr-overview-page .ov-notification-item{display:flex;align-items:center;gap:11px;padding:14px 16px;border-bottom:1px solid #f3f1f8;text-decoration:none;color:inherit;transition:background .15s ease}
+.sr-overview-page .ov-notification-item:hover{background:#faf9ff}
+.sr-overview-page .ov-notification-item>span:nth-child(2){display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.sr-overview-page .ov-notification-item strong{font-size:12px;font-weight:750}
+.sr-overview-page .ov-notification-item small{font-size:11px;line-height:1.5;color:#85849a;overflow-wrap:anywhere}
+.sr-overview-page .ov-notification-item>svg{color:#aaa6bd;flex-shrink:0}
+.sr-overview-page .ov-notification-icon{width:35px;height:35px;display:grid;place-items:center;flex-shrink:0;border-radius:11px}
+.sr-overview-page .ov-notification-icon.blue{background:#edf2ff;color:#5578ff}
+.sr-overview-page .ov-notification-icon.green{background:#e9fbf2;color:#20a36b}
+.sr-overview-page .ov-notification-icon.purple{background:#f0ebff;color:#7054f6}
+.sr-overview-page .ov-notification-empty{display:flex;align-items:center;flex-direction:column;gap:8px;padding:28px 20px;text-align:center;color:#20a36b}
+.sr-overview-page .ov-notification-empty strong{font-size:13px;color:#17172b}
+.sr-overview-page .ov-notification-empty small{font-size:11px;line-height:1.5;color:#85849a}
+.sr-overview-page .ov-notification-footer{padding:12px 16px;background:#faf9ff;text-align:right}
+.sr-overview-page .ov-notification-footer button{border:0;background:transparent;color:#7054f6;font-size:11px;font-weight:750}
+@media(max-width:520px){.sr-overview-page .ov-notification-popover{right:-48px}.sr-overview-page .ov-header-actions{gap:7px}}

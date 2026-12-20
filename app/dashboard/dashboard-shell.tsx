@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import "./dashboard.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBranding } from "@/lib/installation/use-branding";
