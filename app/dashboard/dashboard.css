@@ -1027,3 +1027,92 @@
     margin-left: 0;
   }
 }
+
+
+
+/* =========================================================
+   FINAL LAYOUT REPAIR — dashboard content sizing
+   Keep the fixed sidebar at 255px and let the main area take
+   the remaining available width without width+margin overflow.
+   Preserve existing route styles and responsive behavior.
+========================================================= */
+.sr-dashboard {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.sr-dashboard-main {
+  flex: 1 1 0%;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  margin-left: 255px;
+}
+
+.sr-dashboard-content {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.sr-dashboard-content > *,
+.sr-dashboard-content .sr-overview-page,
+.sr-dashboard-content .sr-automation-page,
+.sr-dashboard-content .sr-inbox,
+.sr-dashboard-content .sr-contacts-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Avoid nested dashboard grids shrinking into narrow tracks. */
+.sr-dashboard-content .grid,
+.sr-dashboard-content [class*="grid-cols-"] {
+  min-width: 0;
+}
+
+.sr-dashboard-content .grid > *,
+.sr-dashboard-content [class*="grid-cols-"] > * {
+  min-width: 0;
+}
+
+/* Overview's wide hero and card layouts should use available width. */
+.sr-overview-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.sr-overview-page > .mx-auto {
+  width: 100%;
+  max-width: 1440px;
+  min-width: 0;
+}
+
+/* Desktop/tablet: keep the dashboard's intended multi-column layout. */
+@media (min-width: 761px) {
+  .sr-dashboard-content [class*="grid-cols-"] {
+    grid-template-columns: revert;
+  }
+}
+
+/* Mobile: sidebar overlays content; main area must occupy full width. */
+@media (max-width: 760px) {
+  .sr-dashboard-main {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .sr-dashboard-content,
+  .sr-dashboard-content > *,
+  .sr-overview-page,
+  .sr-overview-page > .mx-auto {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
