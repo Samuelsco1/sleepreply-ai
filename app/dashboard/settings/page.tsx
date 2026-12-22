@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./settings.css";
 import { useBranding } from "@/lib/installation/use-branding";
 import {
   Settings,
@@ -352,8 +353,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="sr-settings-page w-full min-w-0 bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8" style={{ "--brand-primary": brandPrimary, "--brand-secondary": brandSecondary } as React.CSSProperties}>
-      <div className="mx-auto w-full max-w-7xl">
+    <div className="sr-settings-page min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8" style={{ "--brand-primary": brandPrimary, "--brand-secondary": brandSecondary } as React.CSSProperties}>
+      <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -404,7 +405,7 @@ export default function SettingsPage() {
           </div>
         )}
 
-        <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">
           {/* Navigation */}
           <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-3 shadow-sm">
             <p className="px-3 py-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -434,11 +435,11 @@ export default function SettingsPage() {
           </aside>
 
           {/* Main settings */}
-          <div className="min-w-0 space-y-6">
+          <div className="space-y-6">
             {/* Profile */}
             <section
               id="profile"
-              className="scroll-mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
+              className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
             >
               <div className="mb-6 flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-primary)_12%,white)] text-[var(--brand-primary)]">
@@ -513,7 +514,7 @@ export default function SettingsPage() {
             {/* Workspace */}
             <section
               id="workspace"
-              className="scroll-mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
+              className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
             >
               <div className="mb-6 flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--brand-primary)_12%,white)] text-[var(--brand-primary)]">
@@ -569,7 +570,7 @@ export default function SettingsPage() {
             {/* AI preferences */}
             <section
               id="ai"
-              className="scroll-mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
+              className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
             >
               <div className="mb-6 flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-fuchsia-100 text-fuchsia-600">
@@ -757,7 +758,7 @@ export default function SettingsPage() {
             {/* Notifications */}
             <section
               id="notifications"
-              className="scroll-mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
+              className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
             >
               <div className="mb-6 flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
@@ -851,7 +852,7 @@ export default function SettingsPage() {
             {/* Security */}
             <section
               id="security"
-              className="scroll-mt-6 min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
+              className="scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7"
             >
               <div className="mb-6 flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">

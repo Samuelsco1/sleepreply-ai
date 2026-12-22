@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./train-ai.css";
 
 type KnowledgeItem = {
   id: string;

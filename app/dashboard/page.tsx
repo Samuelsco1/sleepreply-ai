@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useBranding } from "@/lib/installation/use-branding";
 import {
   MessageSquare, Users, Bot, Zap, ArrowUpRight, ArrowRight, Inbox, Brain,
   Plug, Settings, Sparkles, Loader2, RefreshCw, ChevronLeft, ChevronRight,
   CheckCircle2, Clock3, Activity, ShieldCheck, Headphones, Camera, Send,
   Mail, Globe, TrendingUp, CircleHelp, AlertCircle, Contact,
-  Bell, Layers3, BookOpen, CirclePlus
+  Search, Bell, Layers3, BookOpen, CirclePlus
 } from "lucide-react";
 
 type Workspace = { id: string; name: string };
@@ -80,6 +82,7 @@ function EmptyState({ icon: Icon, title, description, href, action }: {
 }
 
 export default function DashboardOverview() {
+  const { branding } = useBranding();
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -93,7 +96,6 @@ export default function DashboardOverview() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
   const [range, setRange] = useState("7");
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const loadDashboard = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true); else setLoading(true);
@@ -126,15 +128,11 @@ export default function DashboardOverview() {
           .select("id, channel, account_name, is_connected, is_enabled").eq("workspace_id", workspaceId),
         supabase.from("ai_settings").select("business_name, ai_mode").eq("workspace_id", workspaceId).maybeSingle(),
       ]);
-      // Keep the overview usable if an optional dashboard data source is unavailable.
-      // Report details to the console for debugging, but don't fail the whole page.
-      const optionalQueryErrors = [
-        conversationResult.error, customerResult.error, messageResult.error,
-        channelResult.error, aiResult.error,
-      ].filter(Boolean);
-      if (optionalQueryErrors.length) {
-        console.warn("Some SleepReply overview data sources could not be loaded:", optionalQueryErrors);
-      }
+      if (conversationResult.error) throw conversationResult.error;
+      if (customerResult.error) throw customerResult.error;
+      if (messageResult.error) throw messageResult.error;
+      if (channelResult.error) throw channelResult.error;
+      if (aiResult.error) throw aiResult.error;
 
       const conversationData = conversationResult.data || [];
       const customerData = customerResult.data || [];
@@ -173,15 +171,18 @@ export default function DashboardOverview() {
     : aiSettings?.ai_mode === "suggestions_only" ? "Suggestions only mode"
     : aiSettings?.ai_mode === "outside_hours" ? "Outside business hours mode" : "AI settings not configured";
 
-  if (loading) return <div className="ov-loading"><Loader2 className="animate-spin" size={30}/><p>Preparing your SleepReply dashboard…</p></div>;
+  if (loading) return <div className="ov-loading"><Loader2 className="animate-spin" size={30}/><p>Preparing your {branding.companyName || "business"} dashboard…</p></div>;
 
-  return <div className="sr-overview-page">
+  return <div className="sr-overview-page" style={{ "--brand-primary": branding.primaryColor, "--brand-secondary": branding.secondaryColor } as CSSProperties}>
     <div className="ov-page-header">
-      <div><div className="ov-eyebrow"><Sparkles size={14}/> SLEEPREPLY AI WORKSPACE</div>
-        <h1>{workspace?.name ? `Welcome to ${workspace.name}` : "Welcome to SleepReply AI"}</h1>
+      <div><div className="ov-eyebrow"><Sparkles size={14}/> {(branding.companyName || "Your Business").toUpperCase()} WORKSPACE</div>
+        <h1>{workspace?.name ? `Welcome to ${workspace.name}` : `Welcome to ${branding.companyName || "your business"}`}</h1>
         <p>Your conversations, automation and customer activity in one place.</p></div>
+      <div className="ov-header-actions"><div className="ov-search"><Search size={16}/><span>Search your workspace</span><kbd>⌘ K</kbd></div>
+        <button className="ov-icon-button" aria-label="Notifications"><Bell size={18}/><i/></button>
+        <button onClick={() => void loadDashboard(true)} disabled={refreshing} className="ov-button ov-button-light"><RefreshCw size={15} className={refreshing ? "animate-spin" : ""}/>Refresh</button></div>
     </div>
-    {error && <div className="ov-error"><AlertCircle size={17}/><span>{error}</span><button onClick={() => void loadDashboard()}>Try again</button></div>}
+    {error && <div className="ov-error"><AlertCircle size={18}/><span>{error}</span><button onClick={() => void loadDashboard()}>Retry</button></div>}
 
     <section className={`ov-hero ov-hero-${slideIndex}`} onMouseEnter={() => setAutoPlay(false)} onMouseLeave={() => setAutoPlay(true)}>
       <div className="ov-hero-orb ov-orb-one"/><div className="ov-hero-orb ov-orb-two"/>
@@ -192,7 +193,7 @@ export default function DashboardOverview() {
           <Link href={currentSlide.secondaryLink} className="ov-button ov-button-glass">{currentSlide.secondary}<Settings size={15}/></Link>
         </div></div>
       <div className="ov-hero-visual"><div className="ov-float ov-float-wa"><MessageSquare size={23}/></div><div className="ov-float ov-float-ig"><Camera size={23}/></div><div className="ov-float ov-float-tg"><Send size={22}/></div><div className="ov-float ov-float-mail"><Mail size={22}/></div>
-        <div className="ov-robot"><div className="ov-robot-face"><i/><i/><b/></div><div className="ov-robot-body"><Bot size={20}/>SleepReply AI</div></div>
+        <div className="ov-robot"><div className="ov-robot-face"><i/><i/><b/></div><div className="ov-robot-body">{branding.logoUrl ? <img src={branding.logoUrl} alt={`${branding.companyName} logo`} className="ov-brand-logo" /> : <Bot size={20}/>}<span>{branding.companyName || "AI Assistant"}</span></div></div>
         <div className="ov-chat-preview"><div className="ov-chat-top"><span className="ov-chat-avatar"><Bot size={17}/></span><div><strong>AI Assistant</strong><small>Online now</small></div><span className="ov-online-dot"/></div><div className="ov-chat-bubble">Hi! How can I help you today?</div><div className="ov-chat-bubble ov-chat-reply">I can help with that! ✨</div></div></div>
       <button className="ov-slide-arrow ov-slide-left" onClick={() => setSlideIndex((slideIndex + slides.length - 1) % slides.length)} aria-label="Previous slide"><ChevronLeft size={19}/></button>
       <button className="ov-slide-arrow ov-slide-right" onClick={() => setSlideIndex((slideIndex + 1) % slides.length)} aria-label="Next slide"><ChevronRight size={19}/></button>
@@ -209,7 +210,7 @@ export default function DashboardOverview() {
 
     <div className="ov-main-grid">
       <section className="ov-panel ov-recent"><div className="ov-panel-heading"><div><h2>Recent Conversations</h2><p>Latest customer activity from your workspace.</p></div><Link href="/dashboard/inbox" className="ov-text-link">View inbox <ArrowRight size={14}/></Link></div>
-        {conversations.length===0 ? <EmptyState icon={MessageSquare} title="No conversations yet" description="Connect a messaging channel to start receiving customer conversations." href="/dashboard/integrations" action="Connect a channel"/> :
+        {conversations.length===0 ? <EmptyState icon={MessageSquare} title="No conversations yet" description="Connect a messaging channel to start receiving customer conversations for your business." href="/dashboard/integrations" action="Connect a channel"/> :
         <div className="ov-conversation-list">{conversations.slice(0,7).map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;return <Link key={c.id} href={`/dashboard/inbox?conversation=${c.id}`} className="ov-conversation-row">
           <div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={19}/></div><div className="ov-conversation-copy"><strong>{customerName(c.customer_id)}</strong><p>{formatChannel(c.channel)} · {formatTime(c.last_message_at)}</p></div>
           <div className="ov-conversation-status"><span className={`ov-status-pill ${c.status==="open"?"open":c.status==="needs_human"?"human":"closed"}`}>{c.status==="needs_human"?"Needs human":c.status||"Unknown"}</span>{c.human_takeover?<small className="human">Human takeover</small>:c.ai_enabled?<small className="ai">AI enabled</small>:null}</div><ArrowUpRight size={14} className="ov-row-arrow"/></Link>})}</div>}
@@ -218,37 +219,6 @@ export default function DashboardOverview() {
         <div className="ov-chart"><div className="ov-chart-y"><span>1,000</span><span>750</span><span>500</span><span>250</span><span>0</span></div><svg viewBox="0 0 420 190" preserveAspectRatio="none" role="img" aria-label="Illustrative message activity chart"><defs><linearGradient id="ov-chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5578ff" stopOpacity=".35"/><stop offset="100%" stopColor="#5578ff" stopOpacity=".02"/></linearGradient></defs>{[18,57,96,135,174].map(y=><line key={y} x1="0" y1={y} x2="420" y2={y} stroke="#edf1fa" strokeDasharray="3 4"/>)}<path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52 L420 180 L0 180 Z" fill="url(#ov-chart-fill)"/><path d="M0 143 C35 111 52 85 90 117 S143 140 177 74 S230 45 262 85 S318 102 345 40 S390 72 420 52" fill="none" stroke="#5578ff" strokeWidth="3"/><circle cx="345" cy="40" r="6" fill="#5578ff" stroke="white" strokeWidth="3"/></svg><div className="ov-chart-tooltip">{stats.totalMessages.toLocaleString()} messages</div></div><div className="ov-chart-x"><span>Day 1</span><span>Day 2</span><span>Day 3</span><span>Day 4</span><span>Day 5</span><span>Day 6</span><span>Today</span></div>
         <div className="ov-chart-summary"><div><small>Messages loaded</small><strong>{stats.totalMessages.toLocaleString()}</strong></div><div><small>AI reply share</small><strong>{stats.totalMessages?Math.round(stats.aiReplies/stats.totalMessages*100):0}%</strong></div></div>
       </section>
-
-
-      <section className="ov-panel ov-insights">
-        <div className="ov-panel-heading">
-          <div><h2>Live AI Insights</h2><p>A quick look at your workspace performance.</p></div>
-          <span className="ov-insights-live"><i/> Workspace snapshot</span>
-        </div>
-        <div className="ov-insights-metrics">
-          <div className="ov-insight-metric">
-            <span className="ov-insight-icon purple"><Bot size={17}/></span>
-            <div><small>AI reply share</small><strong>{stats.totalMessages ? Math.round(stats.aiReplies / stats.totalMessages * 100) : 0}%</strong><p>Of messages loaded</p></div>
-          </div>
-          <div className="ov-insight-metric">
-            <span className="ov-insight-icon blue"><MessageSquare size={17}/></span>
-            <div><small>Messages handled</small><strong>{stats.totalMessages.toLocaleString()}</strong><p>Recent workspace messages</p></div>
-          </div>
-          <div className="ov-insight-metric">
-            <span className="ov-insight-icon green"><Users size={17}/></span>
-            <div><small>Customer reach</small><strong>{stats.customers.toLocaleString()}</strong><p>Contacts in your workspace</p></div>
-          </div>
-        </div>
-        <div className="ov-insights-tip">
-          <span><Sparkles size={16}/></span>
-          <p><strong>{stats.activeChannels > 0 ? "Your workspace is connected." : "Connect a channel to get started."}</strong>
-            {stats.activeChannels > 0
-              ? " Keep your AI assistant trained and active to respond faster and capture more leads."
-              : " Connect a messaging platform to start receiving conversations and unlock more useful activity insights."}</p>
-          <Link href={stats.activeChannels > 0 ? "/dashboard/automation" : "/dashboard/integrations"} aria-label={stats.activeChannels > 0 ? "Configure automation" : "Connect channel"}><ArrowRight size={16}/></Link>
-        </div>
-      </section>
-
       <section className="ov-panel ov-ai-panel"><div className="ov-panel-heading"><div><h2>AI Assistant</h2><p>Workspace AI configuration</p></div><span className={`ov-status-pill ${aiSettings?"open":"human"}`}>{aiSettings?"Configured":"Setup needed"}</span></div>
         <div className="ov-ai-profile"><div className="ov-ai-avatar"><Bot size={27}/><i/></div><div><strong>{aiSettings?.business_name||"Your AI Assistant"}</strong><small>{aiMode}</small></div></div>
         <div className="ov-ai-state"><span><ShieldCheck size={17}/> AI configuration</span><b className={aiSettings?"configured":"not-configured"}>{aiSettings?"Ready":"Not configured"}</b></div>
@@ -259,7 +229,7 @@ export default function DashboardOverview() {
 
     <div className="ov-bottom-grid">
       <section className="ov-panel ov-channels"><div className="ov-panel-heading"><div><h2>Connected Channels</h2><p>Messaging accounts configured in your workspace.</p></div><Link href="/dashboard/integrations" className="ov-text-link">Manage <ArrowRight size={14}/></Link></div>
-        {channels.length===0?<EmptyState icon={Plug} title="No channels configured" description="Connect supported platforms to bring conversations into SleepReply AI." href="/dashboard/integrations" action="Explore integrations"/>:<div className="ov-channel-grid">{channels.map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;const connected=c.is_connected&&c.is_enabled;return <div className="ov-channel-card" key={c.id}><div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={21}/></div><strong>{formatChannel(c.channel)}</strong><small>{c.account_name||"Messaging account"}</small><span className={connected?"connected":"disconnected"}><i/>{connected?"Connected":"Inactive"}</span></div>})}</div>}
+        {channels.length===0?<EmptyState icon={Plug} title="No channels configured" description="Connect supported platforms to bring conversations into your business workspace." href="/dashboard/integrations" action="Explore integrations"/>:<div className="ov-channel-grid">{channels.map(c=>{const Icon=channelIcons[c.channel?.toLowerCase()]||MessageSquare;const connected=c.is_connected&&c.is_enabled;return <div className="ov-channel-card" key={c.id}><div className={`ov-channel-icon ${channelColors[c.channel?.toLowerCase()]||"purple"}`}><Icon size={21}/></div><strong>{formatChannel(c.channel)}</strong><small>{c.account_name||"Messaging account"}</small><span className={connected?"connected":"disconnected"}><i/>{connected?"Connected":"Inactive"}</span></div>})}</div>}
       </section>
       <section className="ov-panel ov-quick"><div className="ov-panel-heading"><div><h2>Quick Actions</h2><p>Jump into your key workspace tools.</p></div></div><div className="ov-quick-grid">
         <Link href="/dashboard/automation" className="ov-quick-card blue"><Zap size={23}/><strong>Automate Replies</strong><small>Set response rules</small></Link>
@@ -269,6 +239,6 @@ export default function DashboardOverview() {
       </div></section>
     </div>
     <section className="ov-footer-cta"><div className="ov-footer-icon"><TrendingUp size={24}/></div><div><h2>Ready to improve your customer experience?</h2><p>Teach your assistant about your business, connect messaging channels and configure automated responses.</p></div><div className="ov-footer-actions"><Link href="/dashboard/knowledge" className="ov-button ov-button-primary">Train your AI <ArrowRight size={15}/></Link><Link href="/dashboard/settings" className="ov-button ov-button-light"><Settings size={15}/>Settings</Link></div></section>
-    <footer className="ov-footer"><span>SleepReply AI · Intelligent customer messaging</span><Link href="/dashboard/help"><CircleHelp size={14}/> Help & Support</Link></footer>
+    <footer className="ov-footer"><span>{branding.companyName || "Your Business"} · Intelligent customer messaging</span><Link href="/dashboard/help"><CircleHelp size={14}/> Help & Support</Link></footer>
   </div>;
 }

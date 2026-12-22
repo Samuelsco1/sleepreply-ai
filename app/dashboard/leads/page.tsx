@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import "./leads.css";
 import {
   Search, Plus, Filter, MoreHorizontal, CalendarDays, MessageSquare, Mail,
   Phone, Clock, TrendingUp, Target, Users, DollarSign, X, Building2,

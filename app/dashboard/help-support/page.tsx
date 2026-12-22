@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./help-support.css";
 
 type SupportTicket = {
   id: string;

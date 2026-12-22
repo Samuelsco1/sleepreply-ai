@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./ai-agent.css";
 
 type AgentSettings = {
   business_name: string;

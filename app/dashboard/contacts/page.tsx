@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type React from "react";
+import "./contacts.css";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type IconName =

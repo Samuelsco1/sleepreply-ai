@@ -3,6 +3,8 @@
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import "./cloud-browser.css";
+
 type BrowserBookmark = {
   id: string;
   workspace_id: string;
