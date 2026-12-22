@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBranding } from "@/lib/installation/use-branding";
-import "./dashboard.css";
 
 type IconName =
   | "dashboard"
