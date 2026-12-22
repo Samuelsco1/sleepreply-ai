@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import "./analytics.css";
-
 type Conversation = {
   id: string;
   status?: string | null;

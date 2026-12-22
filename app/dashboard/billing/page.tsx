@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import "./billing.css";
-
 type PlanId = "free" | "premium" | "pro";
 
 type Workspace = {

@@ -9,7 +9,6 @@ import {
   MessageSquareText,
   Clock3,
   Users,
-  Workflow,
   WandSparkles,
   Bot,
   Check,
@@ -28,7 +27,6 @@ import {
 } from "lucide-react";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import "./automation.css";
 
 type AutomationRule = {
   id: string;
