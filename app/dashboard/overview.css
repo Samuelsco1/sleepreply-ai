@@ -260,3 +260,44 @@
 @media (prefers-reduced-motion:reduce) {
   .sr-overview-page *, .ov-loading * { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
 }
+
+
+/* Final layout and button visibility fixes — Overview only */
+.sr-overview-page .ov-hero-copy .ov-hero-buttons a,
+.sr-overview-page .ov-hero-copy .ov-hero-buttons a:visited {
+  display:inline-flex !important; align-items:center !important; justify-content:center !important;
+  min-height:42px !important; padding:11px 16px !important; gap:8px !important;
+  border-radius:10px !important; font-size:12px !important; font-weight:750 !important;
+  line-height:1.2 !important; opacity:1 !important; visibility:visible !important;
+  text-decoration:none !important; white-space:nowrap !important;
+}
+.sr-overview-page .ov-hero-copy .ov-hero-buttons .ov-button-white,
+.sr-overview-page .ov-hero-copy .ov-hero-buttons .ov-button-white:visited {
+  color:#2d3150 !important; background:#fff !important; border:1px solid #ffffff !important;
+}
+.sr-overview-page .ov-hero-copy .ov-hero-buttons .ov-button-glass,
+.sr-overview-page .ov-hero-copy .ov-hero-buttons .ov-button-glass:visited {
+  color:#fff !important; background:rgba(255,255,255,.10) !important;
+  border:1px solid rgba(255,255,255,.45) !important;
+}
+.sr-overview-page .ov-hero-copy .ov-hero-buttons a svg { flex:0 0 auto; display:inline-block !important; }
+.sr-overview-page .ov-main-grid { grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr); align-items:start; }
+.sr-overview-page .ov-ai-panel { grid-column:1 / -1; }
+.sr-overview-page .ov-ai-panel .ov-ai-profile { flex:1; }
+.sr-overview-page .ov-ai-panel { display:grid; grid-template-columns:minmax(220px,1fr) minmax(220px,1fr) minmax(180px,.7fr); align-items:center; gap:15px; }
+.sr-overview-page .ov-ai-panel .ov-panel-heading { grid-column:1 / -1; margin-bottom:0; }
+.sr-overview-page .ov-ai-panel .ov-ai-state { margin:0; padding:12px 0; }
+.sr-overview-page .ov-ai-panel .ov-full-button { width:100%; }
+.sr-overview-page .ov-ai-panel .ov-ai-metrics { grid-column:1 / -1; margin-top:0; }
+@media (max-width:980px) {
+  .sr-overview-page .ov-ai-panel { grid-template-columns:1fr 1fr; }
+  .sr-overview-page .ov-ai-panel .ov-panel-heading,
+  .sr-overview-page .ov-ai-panel .ov-ai-metrics { grid-column:1 / -1; }
+}
+@media (max-width:680px) {
+  .sr-overview-page .ov-ai-panel { display:block; }
+  .sr-overview-page .ov-ai-panel .ov-panel-heading { margin-bottom:18px; }
+  .sr-overview-page .ov-ai-panel .ov-ai-state { margin:13px 0; }
+  .sr-overview-page .ov-ai-panel .ov-ai-metrics { margin-top:15px; }
+  .sr-overview-page .ov-hero-copy .ov-hero-buttons a { flex:1 1 auto; }
+}
