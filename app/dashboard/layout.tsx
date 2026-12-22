@@ -261,7 +261,7 @@ const mainNavigation = [
     items: [
       { label: "AI Auto-Reply", href: "/dashboard/automation", icon: "bot" as IconName },
       { label: "AI Agent", href: "/dashboard/ai-agent", icon: "robot" as IconName },
-      { label: "Train Your AI", href: "/dashboard/train-ai", icon: "brain" as IconName },
+      { label: "Train Your AI", href: "/dashboard/knowledge", icon: "brain" as IconName },
       { label: "Sales Robot", href: "/dashboard/sales-robot", icon: "sparkles" as IconName },
       { label: "Cloud Browser", href: "/dashboard/cloud-browser", icon: "cloud" as IconName },
       { label: "Integrations", href: "/dashboard/integrations", icon: "plug" as IconName },
