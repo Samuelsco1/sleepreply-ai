@@ -1,24 +1,320 @@
+/* =========================================================
+   SleepReply AI — Train Your AI Dashboard
+   Premium UI • Responsive • Scoped Styles
+========================================================= */
 
-/* SleepReply AI — Train Your AI dashboard, SalesBot-inspired */
-.sr-train-ai{color:#182238;background:#f5f7fb!important;padding:30px 28px!important}
-.sr-train-ai .mx-auto{max-width:1180px}
-.sr-train-ai h1{font-size:30px;letter-spacing:-.8px;color:#17213a}
-.sr-train-ai h2,.sr-train-ai h3{color:#182238}
-.sr-train-ai button{transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
-.sr-train-ai button:active{transform:scale(.98)}
-.sr-train-ai button.bg-\[\#7657e8\]{background:#7354e8!important;box-shadow:0 6px 16px #7354e826}
-.sr-train-ai button.bg-\[\#7657e8\]:hover{background:#6041d2!important}
-.sr-train-ai input,.sr-train-ai textarea{border-color:#e2e7f0!important;background:#fff;box-shadow:0 1px 2px #17213a04}
-.sr-train-ai input:focus,.sr-train-ai textarea:focus{border-color:#9b86f2!important;box-shadow:0 0 0 4px #7354e817!important}
-.sr-train-ai .rounded-2xl.border.border-gray-100.bg-white{border:1px solid #e8ecf4!important;border-radius:17px!important;box-shadow:0 4px 18px #19284a06!important}
-.sr-train-ai .rounded-2xl.border.border-gray-100.bg-white:hover{box-shadow:0 8px 24px #19284a0c!important}
-.sr-train-ai .bg-gradient-to-r{border-radius:18px!important;border-color:#e7e1ff!important;background:linear-gradient(110deg,#f4f0ff,#f2f5ff)!important}
-.sr-train-ai .fixed.inset-0>div{border-radius:20px;max-height:90vh;overflow-y:auto}
-.sr-train-ai .fixed.inset-0{z-index:100}
-.sr-train-ai .text-gray-400{color:#8b96aa}
-.sr-train-ai .text-gray-500{color:#6d7890}
-.sr-train-ai .border-gray-100{border-color:#e9edf4}
-.sr-train-ai .rounded-full{letter-spacing:.1px}
-.sr-train-ai .grid>div{min-width:0}
-@media(max-width:768px){.sr-train-ai{padding:22px 15px!important}.sr-train-ai h1{font-size:25px}.sr-train-ai .mb-8{margin-bottom:22px}.sr-train-ai .fixed.inset-0{align-items:flex-end;padding:10px}.sr-train-ai .fixed.inset-0>div{max-height:94vh;border-radius:18px 18px 10px 10px}.sr-train-ai .fixed.inset-0 .px-6{padding-left:17px;padding-right:17px}}
-@media(prefers-reduced-motion:reduce){.sr-train-ai *{transition:none!important;animation:none!important}}
+.sr-train-ai {
+  color: #182238;
+  background: #f5f7fb !important;
+  padding: 30px 28px !important;
+  min-height: 100vh;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.sr-train-ai *,
+.sr-train-ai *::before,
+.sr-train-ai *::after {
+  box-sizing: border-box;
+}
+
+.sr-train-ai .mx-auto {
+  max-width: 1180px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Typography */
+
+.sr-train-ai h1 {
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  color: #17213a;
+}
+
+.sr-train-ai h2,
+.sr-train-ai h3 {
+  color: #182238;
+}
+
+.sr-train-ai p {
+  line-height: 1.6;
+}
+
+/* Header */
+
+.sr-train-ai .mb-8.flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.sr-train-ai button {
+  cursor: pointer;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+.sr-train-ai button:active {
+  transform: scale(0.98);
+}
+
+.sr-train-ai button.bg-\[\#7657e8\] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #7354e8 !important;
+  color: #ffffff !important;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: 0 6px 16px #7354e826;
+  white-space: nowrap;
+}
+
+.sr-train-ai button.bg-\[\#7657e8\]:hover {
+  background: #6041d2 !important;
+  box-shadow: 0 8px 20px #7354e83d;
+}
+
+/* Statistics Grid */
+
+.sr-train-ai .mb-8.grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+  width: 100%;
+}
+
+.sr-train-ai .mb-8.grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  width: 100%;
+  min-height: 175px;
+  padding: 24px !important;
+  background: #ffffff;
+  border: 1px solid #e8ecf4 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 18px #19284a06 !important;
+}
+
+.sr-train-ai .mb-8.grid > div:hover {
+  box-shadow: 0 8px 24px #19284a0c !important;
+}
+
+/* Stat Icons */
+
+.sr-train-ai .mb-8.grid > div > div:first-child {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px;
+  min-height: 46px;
+  margin-bottom: 18px !important;
+  border-radius: 13px !important;
+}
+
+.sr-train-ai .mb-8.grid > div > p {
+  margin: 0;
+  color: #778198;
+  font-size: 13px;
+}
+
+.sr-train-ai .mb-8.grid > div > h3 {
+  margin-top: 7px !important;
+  margin-bottom: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 750;
+  color: #17213a;
+}
+
+.sr-train-ai .mb-8.grid > div > p:last-child {
+  margin-top: 9px !important;
+  color: #98a1b3;
+  font-size: 12px;
+}
+
+/* Training Tips */
+
+.sr-train-ai .bg-gradient-to-r {
+  border-radius: 18px !important;
+  border-color: #e7e1ff !important;
+  background: linear-gradient(
+    110deg,
+    #f4f0ff,
+    #f2f5ff
+  ) !important;
+}
+
+.sr-train-ai .bg-gradient-to-r h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sr-train-ai .bg-gradient-to-r p {
+  line-height: 1.7;
+}
+
+/* Search */
+
+.sr-train-ai input,
+.sr-train-ai textarea {
+  border-color: #e2e7f0 !important;
+  background: #ffffff;
+  box-shadow: 0 1px 2px #17213a04;
+  border-radius: 12px;
+  color: #182238;
+  font-size: 14px;
+}
+
+.sr-train-ai input:focus,
+.sr-train-ai textarea:focus {
+  border-color: #9b86f2 !important;
+  box-shadow: 0 0 0 4px #7354e817 !important;
+  outline: none;
+}
+
+/* Knowledge Cards */
+
+.sr-train-ai .grid.lg\:grid-cols-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 20px !important;
+}
+
+.sr-train-ai .rounded-2xl.border.border-gray-100.bg-white {
+  border: 1px solid #e8ecf4 !important;
+  border-radius: 17px !important;
+  box-shadow: 0 4px 18px #19284a06 !important;
+}
+
+.sr-train-ai .rounded-2xl.border.border-gray-100.bg-white:hover {
+  box-shadow: 0 8px 24px #19284a0c !important;
+}
+
+/* Modal */
+
+.sr-train-ai .fixed.inset-0 {
+  z-index: 100;
+}
+
+.sr-train-ai .fixed.inset-0 > div {
+  border-radius: 20px;
+  max-height: 90vh;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 672px;
+}
+
+/* Colors */
+
+.sr-train-ai .text-gray-400 {
+  color: #8b96aa;
+}
+
+.sr-train-ai .text-gray-500 {
+  color: #6d7890;
+}
+
+.sr-train-ai .border-gray-100 {
+  border-color: #e9edf4;
+}
+
+.sr-train-ai .rounded-full {
+  letter-spacing: 0.1px;
+}
+
+.sr-train-ai .grid > div {
+  min-width: 0;
+}
+
+/* Tablet */
+
+@media (max-width: 900px) {
+  .sr-train-ai .mb-8.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .sr-train-ai .mb-8.grid > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .sr-train-ai .grid.lg\:grid-cols-2 {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .sr-train-ai {
+    padding: 22px 15px !important;
+  }
+
+  .sr-train-ai h1 {
+    font-size: 25px;
+  }
+
+  .sr-train-ai .mb-8.flex {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+  }
+
+  .sr-train-ai .mb-8.flex > button {
+    width: 100%;
+  }
+
+  .sr-train-ai .mb-8.grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .sr-train-ai .mb-8.grid > div {
+    grid-column: auto !important;
+    min-height: 155px;
+    padding: 20px !important;
+  }
+
+  .sr-train-ai .mb-8 {
+    margin-bottom: 22px;
+  }
+
+  .sr-train-ai .fixed.inset-0 {
+    align-items: flex-end;
+    padding: 10px;
+  }
+
+  .sr-train-ai .fixed.inset-0 > div {
+    max-height: 94vh;
+    border-radius: 18px 18px 10px 10px;
+  }
+
+  .sr-train-ai .fixed.inset-0 .px-6 {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+}
+
+/* Reduced Motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-train-ai * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
