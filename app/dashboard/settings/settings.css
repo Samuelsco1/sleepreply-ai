@@ -1,124 +1,268 @@
-/* SleepReply AI — Settings page, SalesBot-inspired dashboard styling */
+/* SleepReply AI — Settings dashboard layout and responsive styling */
+
 .sr-settings-page {
+  width: 100%;
+  min-width: 0;
   color: #172033;
   background: #f5f7fb;
   font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  box-sizing: border-box;
 }
+
+.sr-settings-page *,
+.sr-settings-page *::before,
+.sr-settings-page *::after {
+  box-sizing: border-box;
+}
+
+/* Let the settings content use the available dashboard width. */
 .sr-settings-page > div {
-  max-width: 1180px;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
 }
+
 .sr-settings-page h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 2.2vw, 2.25rem);
+  line-height: 1.2;
   letter-spacing: -0.035em;
 }
+
+.sr-settings-page h2 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.sr-settings-page p {
+  line-height: 1.55;
+}
+
+/* Main two-column menu + content layout */
+.sr-settings-page .grid-cols-1.lg\:grid-cols-\[230px_1fr\] {
+  display: grid;
+  grid-template-columns: minmax(205px, 235px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  width: 100%;
+}
+
+.sr-settings-page .space-y-6 > * + * {
+  margin-top: 24px;
+}
+
 .sr-settings-page aside {
   position: sticky;
   top: 24px;
+  min-width: 0;
   border-color: #e7eaf2;
   border-radius: 18px;
-  box-shadow: 0 8px 28px rgba(31, 41, 55, .045);
+  box-shadow: 0 8px 28px rgba(31, 41, 55, 0.045);
 }
+
 .sr-settings-page aside a {
+  min-height: 42px;
   border-radius: 11px;
+  gap: 10px;
 }
+
 .sr-settings-page aside a:hover,
 .sr-settings-page aside a:focus-visible {
   background: #f1edff;
   color: #6d45d9;
 }
+
 .sr-settings-page section,
 .sr-settings-page .mb-8 > div:last-child,
 .sr-settings-page .mt-4.rounded-xl,
 .sr-settings-page .flex.flex-col.items-center.justify-between {
+  min-width: 0;
   border-color: #e7eaf2;
   border-radius: 18px;
-  box-shadow: 0 8px 28px rgba(31, 41, 55, .045);
+  box-shadow: 0 8px 28px rgba(31, 41, 55, 0.045);
 }
+
+.sr-settings-page section {
+  scroll-margin-top: 24px;
+}
+
+.sr-settings-page section > .mb-6 {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.sr-settings-page section > .mb-6 > div:first-child {
+  flex: 0 0 48px;
+}
+
+.sr-settings-page section label {
+  line-height: 1.45;
+}
+
 .sr-settings-page input:not([type="radio"]),
 .sr-settings-page textarea,
 .sr-settings-page select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 46px;
   border-color: #e1e5ee;
   border-radius: 12px;
   background-color: #fff;
   color: #172033;
-  transition: border-color .18s ease, box-shadow .18s ease;
+  font: inherit;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
+
+.sr-settings-page textarea {
+  min-height: 110px;
+  line-height: 1.55;
+}
+
 .sr-settings-page input:not([type="radio"]):focus,
 .sr-settings-page textarea:focus,
 .sr-settings-page select:focus {
   border-color: #8b6be8;
-  box-shadow: 0 0 0 4px rgba(124, 89, 220, .12);
+  box-shadow: 0 0 0 4px rgba(124, 89, 220, 0.12);
+  outline: none;
 }
+
+.sr-settings-page input[readonly] {
+  cursor: default;
+}
+
 .sr-settings-page button {
+  min-height: 42px;
   border-radius: 12px;
-  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
+
 .sr-settings-page button:not(:disabled):hover {
   transform: translateY(-1px);
 }
+
 .sr-settings-page button:focus-visible,
 .sr-settings-page a:focus-visible {
-  outline: 3px solid rgba(124, 89, 220, .35);
+  outline: 3px solid rgba(124, 89, 220, 0.35);
   outline-offset: 2px;
 }
-.sr-settings-page section label {
-  line-height: 1.45;
+
+.sr-settings-page button:disabled {
+  cursor: not-allowed;
 }
+
 .sr-settings-page section .rounded-xl.border {
   border-radius: 13px;
 }
+
 .sr-settings-page section[id="ai"] label:has(input[type="radio"]) {
   align-items: flex-start;
+  min-width: 0;
 }
+
 .sr-settings-page section[id="ai"] label:has(input[type="radio"]:checked) {
   border-color: #9a80e9;
   background: #f5f1ff;
-  box-shadow: inset 0 0 0 1px rgba(124, 89, 220, .08);
+  box-shadow: inset 0 0 0 1px rgba(124, 89, 220, 0.08);
 }
+
 .sr-settings-page section[id="notifications"] [role="switch"] {
   min-width: 44px;
+  min-height: 24px;
 }
+
 .sr-settings-page section[id="security"] input {
   min-height: 46px;
 }
+
+/* Laptop / tablet: stack the settings menu above the content. */
 @media (max-width: 1023px) {
   .sr-settings-page .grid-cols-1.lg\:grid-cols-\[230px_1fr\] {
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
+
   .sr-settings-page aside {
     position: static;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
+
   .sr-settings-page aside > p {
     grid-column: 1 / -1;
   }
+
   .sr-settings-page aside a {
     margin-bottom: 0;
+    justify-content: flex-start;
   }
 }
-@media (max-width: 560px) {
+
+@media (max-width: 700px) {
   .sr-settings-page {
-    padding: 16px 12px;
+    padding: 20px 14px;
+    font-size: 14px;
   }
+
+  .sr-settings-page aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .sr-settings-page section {
-    padding: 18px;
+    padding: 20px;
   }
+
   .sr-settings-page section > .mb-6 {
     gap: 12px;
   }
+
   .sr-settings-page section > .mb-6 > div:first-child {
+    flex-basis: 42px;
     width: 42px;
     height: 42px;
   }
-  .sr-settings-page aside {
-    grid-template-columns: minmax(0, 1fr);
-  }
+
   .sr-settings-page section .mt-6.flex.justify-end button {
     width: 100%;
     justify-content: center;
   }
+
   .sr-settings-page section[id="notifications"] .py-5 {
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .sr-settings-page aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sr-settings-page section {
+    padding: 17px;
+    border-radius: 16px;
+  }
+
+  .sr-settings-page section > .mb-6 > div:first-child {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .sr-settings-page .flex.flex-col.items-center.justify-between {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-settings-page *,
+  .sr-settings-page *::before,
+  .sr-settings-page *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
