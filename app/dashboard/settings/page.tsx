@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import "./settings.css";
 import { useBranding } from "@/lib/installation/use-branding";
@@ -353,7 +354,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="sr-settings-page min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8" style={{ "--brand-primary": brandPrimary, "--brand-secondary": brandSecondary } as React.CSSProperties}>
+    <div className="sr-settings-page min-h-screen bg-[#f8f9fc] px-4 py-6 sm:px-6 lg:px-8" style={{ "--brand-primary": brandPrimary, "--brand-secondary": brandSecondary } as CSSProperties}>
       <div className="mx-auto max-w-6xl">
         {/* Header */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
