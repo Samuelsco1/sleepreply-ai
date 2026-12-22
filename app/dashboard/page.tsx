@@ -114,30 +114,37 @@ export default function DashboardOverview() {
       setWorkspace(workspaceData);
       const workspaceId = workspaceData.id;
 
-      const [conversationResult, customerResult, messageResult, channelResult, aiResult] = await Promise.all([
-        supabase.from("conversations")
-          .select("id, channel, status, ai_enabled, human_takeover, last_message_at, created_at, customer_id")
-          .eq("workspace_id", workspaceId).order("last_message_at", { ascending: false, nullsFirst: false }).limit(10),
-        supabase.from("customers").select("id, full_name, email, channel")
-          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000),
-        supabase.from("messages")
-          .select("id, conversation_id, sender_type, message_text, delivery_status, ai_generated, created_at")
-          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000),
-        supabase.from("connected_channels_safe")
-          .select("id, channel, account_name, is_connected, is_enabled").eq("workspace_id", workspaceId),
-        supabase.from("ai_settings").select("business_name, ai_mode").eq("workspace_id", workspaceId).maybeSingle(),
-      ]);
-      if (conversationResult.error) throw conversationResult.error;
-      if (customerResult.error) throw customerResult.error;
-      if (messageResult.error) throw messageResult.error;
-      if (channelResult.error) throw channelResult.error;
-      if (aiResult.error) throw aiResult.error;
+      // Load each dashboard widget independently. A missing optional view/column or
+      // restricted table should not make the entire overview fail to render.
+      const safeQuery = async <T,>(label: string, query: PromiseLike<{ data: T | null; error: any }>, fallback: T) => {
+        try {
+          const result = await query;
+          if (result.error) {
+            console.warn(`SleepReply overview: ${label} could not load:`, result.error.message || result.error);
+            return fallback;
+          }
+          return result.data ?? fallback;
+        } catch (queryError) {
+          console.warn(`SleepReply overview: ${label} query failed:`, queryError);
+          return fallback;
+        }
+      };
 
-      const conversationData = conversationResult.data || [];
-      const customerData = customerResult.data || [];
-      const messageData = messageResult.data || [];
-      const channelData = channelResult.data || [];
-      setConversations(conversationData); setCustomers(customerData); setChannels(channelData); setAISettings(aiResult.data);
+      const [conversationData, customerData, messageData, channelData, aiData] = await Promise.all([
+        safeQuery("conversations", supabase.from("conversations")
+          .select("id, channel, status, ai_enabled, human_takeover, last_message_at, created_at, customer_id")
+          .eq("workspace_id", workspaceId).order("last_message_at", { ascending: false, nullsFirst: false }).limit(10), [] as Conversation[]),
+        safeQuery("customers", supabase.from("customers").select("id, full_name, email, channel")
+          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000), [] as Customer[]),
+        safeQuery("messages", supabase.from("messages")
+          .select("id, conversation_id, sender_type, message_text, delivery_status, ai_generated, created_at")
+          .eq("workspace_id", workspaceId).order("created_at", { ascending: false }).limit(1000), [] as Message[]),
+        safeQuery("connected channels", supabase.from("connected_channels_safe")
+          .select("id, channel, account_name, is_connected, is_enabled").eq("workspace_id", workspaceId), [] as Channel[]),
+        safeQuery("AI settings", supabase.from("ai_settings")
+          .select("business_name, ai_mode").eq("workspace_id", workspaceId).maybeSingle(), null as AISettings | null),
+      ]);
+      setConversations(conversationData); setCustomers(customerData); setChannels(channelData); setAISettings(aiData);
       setStats({
         conversations: conversationData.length,
         openConversations: conversationData.filter(c => c.status === "open").length,
