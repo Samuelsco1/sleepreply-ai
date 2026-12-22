@@ -122,6 +122,22 @@ export default function SettingsPage() {
     loadSettings();
   }, []);
 
+  useEffect(() => {
+    if (!userId) return;
+    try {
+      const saved = window.localStorage.getItem(`sr-notifications-${userId}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setNotifications((current) => ({
+          ...current,
+          ...parsed,
+        }));
+      }
+    } catch (error) {
+      console.warn("Could not read saved notification preferences:", error);
+    }
+  }, [userId]);
+
   function showNotice(type: "success" | "error", message: string) {
     setNotice({ type, message });
 
@@ -141,7 +157,6 @@ export default function SettingsPage() {
 
       if (authError || !user) {
         showNotice("error", "Please sign in to access your settings.");
-        setLoading(false);
         return;
       }
 
@@ -149,47 +164,61 @@ export default function SettingsPage() {
       setEmail(user.email || "");
       setFullName(user.user_metadata?.full_name || "");
 
-      const { data: workspaceData, error: workspaceError } =
-        await supabase
-          .from("workspaces")
-          .select("id, name")
-          .eq("owner_id", user.id)
-          .maybeSingle();
+      // Workspace and AI settings are loaded separately so a missing table,
+      // permission issue, or optional AI configuration cannot blank the page.
+      const { data: workspaceData, error: workspaceError } = await supabase
+        .from("workspaces")
+        .select("id, name")
+        .eq("owner_id", user.id)
+        .maybeSingle();
 
       if (workspaceError) {
-        throw workspaceError;
+        console.error("Workspace settings load error:", workspaceError);
+        showNotice(
+          "error",
+          "Your profile loaded, but workspace settings could not be retrieved. Check the workspaces table and its Supabase RLS policies."
+        );
+        return;
       }
 
-      if (workspaceData) {
-        setWorkspace(workspaceData);
-        setWorkspaceName(workspaceData.name || "");
+      if (!workspaceData) {
+        setWorkspace(null);
+        setWorkspaceName("");
+        return;
+      }
 
-        const { data: aiData, error: aiError } = await supabase
-          .from("ai_settings")
-          .select(
-            "business_name, business_description, brand_voice, system_instructions, ai_mode"
-          )
-          .eq("workspace_id", workspaceData.id)
-          .maybeSingle();
+      setWorkspace(workspaceData);
+      setWorkspaceName(workspaceData.name || "");
 
-        if (aiError) {
-          throw aiError;
-        }
+      const { data: aiData, error: aiError } = await supabase
+        .from("ai_settings")
+        .select(
+          "business_name, business_description, brand_voice, system_instructions, ai_mode"
+        )
+        .eq("workspace_id", workspaceData.id)
+        .maybeSingle();
 
-        if (aiData) {
-          setAISettings({
-            business_name: aiData.business_name || "",
-            business_description: aiData.business_description || "",
-            brand_voice:
-              aiData.brand_voice || "Friendly and professional",
-            system_instructions: aiData.system_instructions || "",
-            ai_mode: aiData.ai_mode || "full_auto",
-          });
-        }
+      if (aiError) {
+        console.error("AI settings load error:", aiError);
+        showNotice(
+          "error",
+          "Workspace loaded. AI preferences could not be retrieved; check the ai_settings table and its Supabase RLS policies."
+        );
+        return;
+      }
+
+      if (aiData) {
+        setAISettings({
+          business_name: aiData.business_name || "",
+          business_description: aiData.business_description || "",
+          brand_voice: aiData.brand_voice || "Friendly and professional",
+          system_instructions: aiData.system_instructions || "",
+          ai_mode: aiData.ai_mode || "full_auto",
+        });
       }
     } catch (error) {
       console.error("Settings loading error:", error);
-      showNotice("error", "Unable to load settings. Please try again.");
+      showNotice("error", "Could not retrieve some settings. Check your connection and Supabase permissions.");
     } finally {
       setLoading(false);
     }
@@ -333,13 +362,21 @@ export default function SettingsPage() {
     }
   }
 
-  function toggleNotification(
-    key: keyof typeof notifications
-  ) {
-    setNotifications((current) => ({
-      ...current,
-      [key]: !current[key],
-    }));
+  function toggleNotification(key: keyof typeof notifications) {
+    setNotifications((current) => {
+      const updated = { ...current, [key]: !current[key] };
+      if (userId) {
+        try {
+          window.localStorage.setItem(
+            `sr-notifications-${userId}`,
+            JSON.stringify(updated)
+          );
+        } catch (error) {
+          console.warn("Could not save notification preferences:", error);
+        }
+      }
+      return updated;
+    });
   }
 
   if (loading) {
@@ -806,9 +843,12 @@ export default function SettingsPage() {
                 ].map((item) => (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between gap-4 py-5"
+                    role="group"
+                    aria-label={item.title}
+                    onClick={() => toggleNotification(item.key)}
+                    className="sr-notification-row flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-5 transition hover:bg-gray-50 focus-within:bg-gray-50"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-900">
                         {item.title}
                       </p>
@@ -822,17 +862,25 @@ export default function SettingsPage() {
                       type="button"
                       role="switch"
                       aria-checked={notifications[item.key]}
-                      onClick={() => toggleNotification(item.key)}
-                      className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        toggleNotification(item.key);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === " " || event.key === "Enter") {
+                          event.stopPropagation();
+                        }
+                      }}
+                      className={`sr-notification-switch relative h-7 w-12 shrink-0 rounded-full transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-purple-200 ${
                         notifications[item.key]
                           ? "bg-[var(--brand-primary)]"
                           : "bg-gray-300"
                       }`}
                     >
                       <span
-                        className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition ${
+                        className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-md transition-all ${
                           notifications[item.key]
-                            ? "left-6"
+                            ? "left-[26px]"
                             : "left-1"
                         }`}
                       />
@@ -841,13 +889,10 @@ export default function SettingsPage() {
                 ))}
               </div>
 
-              <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-4">
-                <p className="text-xs leading-5 text-amber-800">
-                  Notification preferences currently operate as page-level controls.
-                  Persistent notification delivery requires a notification settings
-                  table and email or in-app notification handlers.
-                </p>
-              </div>
+              <p className="mt-4 text-xs leading-5 text-gray-400">
+                Your choices are saved in this browser for your account. Actual email
+                and in-app delivery still depends on notification services being configured.
+              </p>
             </section>
 
             {/* Security */}
