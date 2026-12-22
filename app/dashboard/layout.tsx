@@ -7,5 +7,15 @@ export default function DashboardLayout({
 }: {
   children: ReactNode;
 }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <div className="dashboard-layout">
+      <DashboardShell>
+        <div className="dashboard-layout__workspace">
+          <div className="dashboard-layout__page">
+            {children}
+          </div>
+        </div>
+      </DashboardShell>
+    </div>
+  );
 }

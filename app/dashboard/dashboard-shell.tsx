@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBranding } from "@/lib/installation/use-branding";
@@ -293,6 +293,11 @@ export default function DashboardShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
+  useEffect(() => {
+    setSidebarOpen(false);
+    setNotificationsOpen(false);
+  }, [pathname]);
+
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === href;
 
@@ -302,13 +307,15 @@ export default function DashboardShell({
   return (
     <div className="sr-dashboard">
       {sidebarOpen && (
-        <div
+        <button
+          type="button"
           className="sr-sidebar-overlay"
+          aria-label="Close navigation menu"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      <aside className={`sr-sidebar ${sidebarOpen ? "sr-sidebar-open" : ""}`}>
+      <aside id="sr-dashboard-sidebar" className={`sr-sidebar ${sidebarOpen ? "sr-sidebar-open" : ""}`} aria-label="Dashboard sidebar">
         <div className="sr-sidebar-brand">
           <Link
             href="/"
@@ -466,6 +473,7 @@ export default function DashboardShell({
 
             <div className="sr-notification-wrapper">
               <button
+                type="button"
                 className="sr-header-icon-button"
                 onClick={() => setNotificationsOpen(!notificationsOpen)}
                 aria-label="Notifications"
@@ -510,14 +518,14 @@ export default function DashboardShell({
 
             <div className="sr-header-divider" />
 
-            <button className="sr-header-profile">
+            <button type="button" className="sr-header-profile" aria-label="Account menu">
               <div className="sr-header-avatar">S</div>
               <Icon name="chevron" size={15} />
             </button>
           </div>
         </header>
 
-        <main className="sr-dashboard-content">{children}</main>
+        <main id="sr-dashboard-page" className="sr-dashboard-content" tabIndex={-1}>{children}</main>
       </div>
     </div>
   );
