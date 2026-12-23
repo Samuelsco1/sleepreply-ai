@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import "./overview.css";
 import "./sidebar.css";
 import Link from "next/link";
@@ -293,6 +293,40 @@ export default function DashboardShell({
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [profileOpen, setProfileOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const searchablePages = useMemo(
+    () => mainNavigation.flatMap((section) => section.items.map((item) => ({ ...item, section: section.title }))),
+    []
+  );
+  const filteredPages = searchablePages.filter((item) =>
+    `${item.label} ${item.section} ${item.href}`.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const handleKeys = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+        setNotificationsOpen(false);
+        setProfileOpen(false);
+      }
+      if (event.key === "Escape") {
+        setSearchOpen(false);
+        setNotificationsOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeys);
+    return () => window.removeEventListener("keydown", handleKeys);
+  }, []);
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -327,6 +361,36 @@ export default function DashboardShell({
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
+      )}
+
+      {searchOpen && (
+        <div className="sr-search-overlay" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setSearchOpen(false);
+        }}>
+          <section className="sr-search-dialog" role="dialog" aria-modal="true" aria-label="Search dashboard pages">
+            <div className="sr-search-dialog-input">
+              <Icon name="search" size={19} />
+              <input
+                ref={searchInputRef}
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search pages, tools and settings…"
+                aria-label="Search dashboard"
+              />
+              <button type="button" onClick={() => setSearchOpen(false)} aria-label="Close search">Esc</button>
+            </div>
+            <div className="sr-search-results">
+              {filteredPages.length ? filteredPages.map((item) => (
+                <Link key={item.href} href={item.href} className="sr-search-result" onClick={() => setSearchOpen(false)}>
+                  <span className="sr-search-result-icon"><Icon name={item.icon} size={17} /></span>
+                  <span><strong>{item.label}</strong><small>{item.section}</small></span>
+                  <span className="sr-search-result-arrow">↵</span>
+                </Link>
+              )) : <p className="sr-search-empty">No dashboard pages match “{searchQuery}”.</p>}
+            </div>
+            <footer className="sr-search-footer">Navigate to a page · Press <kbd>Esc</kbd> to close</footer>
+          </section>
+        </div>
       )}
 
       <aside className={`sr-sidebar ${sidebarOpen ? "sr-sidebar-open" : ""}`}>
@@ -459,7 +523,11 @@ export default function DashboardShell({
           </div>
 
           <div className="sr-header-actions">
-            <button className="sr-header-search" type="button">
+            <button className="sr-header-search" type="button" onClick={() => {
+              setSearchOpen(true);
+              setNotificationsOpen(false);
+              setProfileOpen(false);
+            }} aria-label="Search dashboard pages">
               <Icon name="search" size={17} />
               <span>Search anything</span>
               <kbd>⌘ K</kbd>
@@ -508,10 +576,26 @@ export default function DashboardShell({
 
             <div className="sr-header-divider" />
 
-            <button className="sr-header-profile" type="button">
-              <div className="sr-header-avatar">{companyInitial}</div>
-              <Icon name="chevron" size={15} />
-            </button>
+            <div className="sr-profile-dropdown-wrap">
+              <button className="sr-header-profile" type="button" onClick={() => {
+                setProfileOpen((open) => !open);
+                setNotificationsOpen(false);
+              }} aria-expanded={profileOpen} aria-label="Open account menu">
+                <div className="sr-header-avatar">{companyInitial}</div>
+                <Icon name="chevron" size={15} />
+              </button>
+              {profileOpen && (
+                <div className="sr-profile-dropdown">
+                  <div className="sr-profile-dropdown-heading">
+                    <div className="sr-header-avatar">{companyInitial}</div>
+                    <span><strong>{companyName} Admin</strong><small>Workspace account</small></span>
+                  </div>
+                  <Link href="/dashboard/settings" onClick={() => setProfileOpen(false)}>Account & Settings</Link>
+                  <Link href="/dashboard/team" onClick={() => setProfileOpen(false)}>Team Management</Link>
+                  <Link href="/dashboard/billing" onClick={() => setProfileOpen(false)}>Billing & Plans</Link>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
