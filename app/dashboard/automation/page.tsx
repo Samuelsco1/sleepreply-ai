@@ -85,6 +85,19 @@ export default function AutomationPage() {
   const [busyConversation, setBusyConversation] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [activeTab, setActiveTab] = useState<"overview" | "behavior" | "channels" | "queue" | "playground">("overview");
+  const [conversationSearch, setConversationSearch] = useState("");
+  const [conversationFilter, setConversationFilter] = useState<"all" | "ai" | "human">("all");
+  const [testMessage, setTestMessage] = useState("");
+  const [testContext, setTestContext] = useState("");
+  const [savedSettings, setSavedSettings] = useState(false);
+  const [policy, setPolicy] = useState({
+    answerProductQuestions: true, qualifyLeads: true, recommendProducts: true,
+    collectContactDetails: true, escalateComplaints: true, escalatePaymentIssues: true,
+    avoidSensitiveTopics: true, followUpEnabled: false, followUpDelay: "24",
+    maxFollowUps: "2", quietHoursEnabled: false, quietStart: "21:00", quietEnd: "08:00",
+    confidenceThreshold: "70", responseLength: "balanced", emojiLevel: "light",
+  });
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -145,6 +158,11 @@ export default function AutomationPage() {
         workspace_id: workspace.id,
         ai_mode: (settingsResult.data?.ai_mode || DEFAULT_SETTINGS.ai_mode) as AIMode,
       };
+      const policyMatch = (loadedSettings.system_instructions || "").match(/\\n\\n\\[REPLY_POLICY_JSON\\]\\n(.*?)\\n\\[\\/REPLY_POLICY_JSON\\]/s);
+      if (policyMatch?.[1]) {
+        try { setPolicy((current) => ({ ...current, ...JSON.parse(policyMatch[1]) })); } catch { /* keep safe defaults if stored policy is malformed */ }
+        loadedSettings.system_instructions = (loadedSettings.system_instructions || "").split("\\n\\n[REPLY_POLICY_JSON]")[0];
+      }
       setSettings(loadedSettings);
       setConversations((conversationResult.data || []) as Conversation[]);
     } catch (e) {
@@ -251,7 +269,37 @@ export default function AutomationPage() {
     }
   }
 
-  if (loading) {
+
+  async function saveBehaviorSettings() {
+    if (!workspaceId || savingMode) return;
+    setSavingMode(true); setError(""); setNotice("");
+    const policyBlock = `\\n\\n[REPLY_POLICY_JSON]\\n${JSON.stringify(policy)}\\n[/REPLY_POLICY_JSON]`;
+    const baseInstructions = (settings.system_instructions || DEFAULT_SETTINGS.system_instructions || "").split("\\n\\n[REPLY_POLICY_JSON]")[0];
+    const next: AISettings = { ...settings, workspace_id: workspaceId, system_instructions: baseInstructions + policyBlock };
+    try {
+      const { error: saveError } = await supabase.from("ai_settings").upsert(next, { onConflict: "workspace_id" });
+      if (saveError) throw saveError;
+      setSettings(next); setSavedSettings(true); setNotice("AI behavior and reply policy saved.");
+      window.setTimeout(() => { setSavedSettings(false); setNotice(""); }, 4000);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save AI behavior settings."); }
+    finally { setSavingMode(false); }
+  }
+
+  const filteredChats = activeChats.filter((chat) => {
+    const human = chat.human_takeover || !chat.ai_enabled;
+    const matchesFilter = conversationFilter === "all" || (conversationFilter === "ai" && !human) || (conversationFilter === "human" && human);
+    const q = conversationSearch.trim().toLowerCase();
+    const matchesSearch = !q || chat.id.toLowerCase().includes(q) || channelName(chat.channel).toLowerCase().includes(q) || chat.status.toLowerCase().includes(q);
+    return matchesFilter && matchesSearch;
+  });
+
+  function buildTestContext() {
+    const business = settings.business_name || "Your business";
+    const description = settings.business_description || "Business description has not been added yet.";
+    const rules = settings.system_instructions || DEFAULT_SETTINGS.system_instructions;
+    setTestContext(`AI identity: ${business}\\nBusiness details: ${description}\\nBrand voice: ${settings.brand_voice || "Friendly and professional"}\\nSafety instructions: ${rules}\\n\\nIncoming customer message: ${testMessage || "(enter a message above)"}\\n\\nThis is a context/prompt preview only. The live server-side AI provider is not called from this browser page.`);
+  }
+\n  if (loading) {
     return (
       <main className="sr-auto-reply-page sr-auto-loading">
         <Loader2 className="sr-auto-spin" size={30} />
@@ -275,6 +323,13 @@ export default function AutomationPage() {
         </div>
       )}
 
+      <nav className="sr-auto-tabs" aria-label="Automation sections">
+        {([["overview","Overview"],["behavior","AI behavior"],["channels","Channels"],["queue","Conversation queue"],["playground","Reply lab"]] as const).map(([key,label]) => (
+          <button type="button" key={key} className={activeTab === key ? "is-active" : ""} onClick={() => setActiveTab(key)}>{label}</button>
+        ))}
+      </nav>
+
+      {activeTab === "overview" && <>
       <header className="sr-auto-hero">
         <div className="sr-auto-hero-copy">
           <span className="sr-auto-eyebrow">
@@ -455,6 +510,62 @@ export default function AutomationPage() {
           </p>
         </div>
       </section>
+      </>}
+
+      {activeTab === "behavior" && <section className="sr-auto-feature-panel">
+        <div className="sr-auto-section-heading"><div><span className="sr-auto-eyebrow">ASSISTANT CONFIGURATION</span><h2>Teach your AI how to handle customer conversations</h2><p>These fields save into your existing workspace AI settings and reply instructions.</p></div></div>
+        <div className="sr-auto-form-grid">
+          <label>Business / assistant name<input value={settings.business_name || ""} onChange={e => setSettings({...settings,business_name:e.target.value})} placeholder="Your business name"/></label>
+          <label>Brand voice<select value={settings.brand_voice || "Friendly and professional"} onChange={e => setSettings({...settings,brand_voice:e.target.value})}><option>Friendly and professional</option><option>Warm and conversational</option><option>Premium and polished</option><option>Brief and direct</option><option>Energetic and persuasive</option><option>Formal and corporate</option></select></label>
+          <label className="wide">Business description<textarea rows={4} value={settings.business_description || ""} onChange={e => setSettings({...settings,business_description:e.target.value})} placeholder="What you sell, who you serve, differentiators, service area, policies…"/></label>
+          <label className="wide">Core AI instructions<textarea rows={6} value={settings.system_instructions || ""} onChange={e => setSettings({...settings,system_instructions:e.target.value})} placeholder="Specific instructions and verified business policies"/></label>
+        </div>
+        <h3 className="sr-auto-subheading">Conversation capabilities & guardrails</h3>
+        <div className="sr-auto-policy-grid">
+          {([
+            ["answerProductQuestions","Answer product and service questions"],
+            ["qualifyLeads","Ask helpful lead-qualification questions"],
+            ["recommendProducts","Recommend relevant products when appropriate"],
+            ["collectContactDetails","Collect contact details with permission"],
+            ["escalateComplaints","Escalate complaints to a human"],
+            ["escalatePaymentIssues","Escalate payment, refund and billing issues"],
+            ["avoidSensitiveTopics","Avoid sensitive or unsupported advice"],
+            ["followUpEnabled","Enable scheduled follow-up messages"],
+            ["quietHoursEnabled","Respect quiet hours for follow-ups"],
+          ] as const).map(([key,label]) => <label className="sr-auto-switch-row" key={key}><span>{label}</span><input type="checkbox" checked={policy[key]} onChange={e=>setPolicy({...policy,[key]:e.target.checked})}/></label>)}
+        </div>
+        <div className="sr-auto-form-grid policy-fields">
+          <label>Confidence threshold<select value={policy.confidenceThreshold} onChange={e=>setPolicy({...policy,confidenceThreshold:e.target.value})}><option value="50">50% — more answers, more risk</option><option value="60">60%</option><option value="70">70% — balanced</option><option value="80">80% — cautious</option><option value="90">90% — highly cautious</option></select></label>
+          <label>Reply length<select value={policy.responseLength} onChange={e=>setPolicy({...policy,responseLength:e.target.value})}><option value="short">Short and concise</option><option value="balanced">Balanced</option><option value="detailed">Detailed and helpful</option></select></label>
+          <label>Emoji usage<select value={policy.emojiLevel} onChange={e=>setPolicy({...policy,emojiLevel:e.target.value})}><option value="none">None</option><option value="light">Light</option><option value="friendly">Friendly / expressive</option></select></label>
+          <label>Follow-up delay (hours)<input type="number" min="1" max="168" value={policy.followUpDelay} onChange={e=>setPolicy({...policy,followUpDelay:e.target.value})}/></label>
+          <label>Maximum follow-ups<input type="number" min="0" max="5" value={policy.maxFollowUps} onChange={e=>setPolicy({...policy,maxFollowUps:e.target.value})}/></label>
+          <label>Quiet hours start<input type="time" value={policy.quietStart} onChange={e=>setPolicy({...policy,quietStart:e.target.value})}/></label>
+          <label>Quiet hours end<input type="time" value={policy.quietEnd} onChange={e=>setPolicy({...policy,quietEnd:e.target.value})}/></label>
+        </div>
+        <div className="sr-auto-safety"><div className="sr-auto-safety-icon"><ShieldCheck size={22}/></div><div><h3>Safety rule</h3><p>Never invent prices, inventory, payment status, delivery estimates, guarantees or refund decisions. If the answer is uncertain, ask a clarifying question or hand over to a person. Follow-up and confidence settings require your server-side reply processor to enforce them.</p></div></div>
+        <button type="button" className="sr-auto-main-button button-start" onClick={()=>void saveBehaviorSettings()} disabled={savingMode}>{savingMode ? "Saving…" : savedSettings ? "Saved ✓" : "Save AI behavior settings"}</button>
+      </section>}
+
+      {activeTab === "channels" && <section className="sr-auto-feature-panel">
+        <div className="sr-auto-section-heading"><div><span className="sr-auto-eyebrow">CHANNEL HEALTH</span><h2>Connected messaging channels</h2><p>See which channels your workspace currently reports as connected.</p></div><button className="sr-auto-refresh" onClick={()=>void loadDashboard()}><RefreshCw size={16}/> Refresh status</button></div>
+        {channels.length ? <div className="sr-auto-channel-grid">{channels.map((c,i)=><article key={`${c.channel}-${i}`} className="sr-auto-channel-card"><div className="sr-auto-channel-icon"><MessageCircle size={22}/></div><div><h3>{channelName(c.channel)}</h3><p>{c.status || (c.is_active === false ? "Inactive" : "Connection record found")}</p><span className={c.is_active === false ? "channel-off" : "channel-on"}>{c.is_active === false ? "Inactive" : "Listed as connected"}</span></div></article>)}</div>:<div className="sr-auto-empty"><h3>No channel connections found</h3><p>Open Integrations to connect a supported messaging channel before enabling live auto-replies.</p></div>}
+        <div className="sr-auto-safety"><div className="sr-auto-safety-icon"><ShieldCheck size={22}/></div><div><h3>Connection status is not a delivery guarantee</h3><p>This page reads the workspace safe channel view. Webhook verification, token validity, send permissions and provider outages must be checked by the backend/integration health monitor.</p></div></div>
+      </section>}
+
+      {activeTab === "queue" && <section className="sr-auto-feature-panel">
+        <div className="sr-auto-section-heading"><div><span className="sr-auto-eyebrow">HUMAN + AI OPERATIONS</span><h2>Conversation queue</h2><p>Find conversations quickly and pause or resume AI on a per-thread basis.</p></div><button className="sr-auto-refresh" onClick={()=>void loadDashboard()}><RefreshCw size={16}/> Refresh</button></div>
+        <div className="sr-auto-queue-tools"><input value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder="Search channel, conversation ID or status…"/><select value={conversationFilter} onChange={e=>setConversationFilter(e.target.value as typeof conversationFilter)}><option value="all">All conversations</option><option value="ai">AI handling</option><option value="human">Human handling</option></select></div>
+        {filteredChats.length ? <div className="sr-auto-chat-list">{filteredChats.map(chat=>{const human=chat.human_takeover||!chat.ai_enabled;return <article className="sr-auto-chat-row" key={chat.id}><div className="sr-auto-chat-avatar">{human?<UserRound size={20}/>:<Bot size={20}/>}</div><div className="sr-auto-chat-info"><strong>{channelName(chat.channel)} conversation</strong><span>Conversation ID · {chat.id}</span><small><Clock3 size={13}/> {timeAgo(chat.last_message_at)}</small></div><span className={`sr-auto-chat-status ${human?"status-human":"status-ai"}`}>{human?"Human handling":"AI handling"}</span><button type="button" disabled={busyConversation===chat.id} className={`sr-auto-chat-action ${human?"action-resume":"action-handover"}`} onClick={()=>void setConversationAI(chat,human)}>{human?"Resume AI":"Take over"}</button></article>})}</div>:<div className="sr-auto-empty"><h3>No conversations match</h3><p>Try a different search or queue filter.</p></div>}
+      </section>}
+
+      {activeTab === "playground" && <section className="sr-auto-feature-panel">
+        <div className="sr-auto-section-heading"><div><span className="sr-auto-eyebrow">PROMPT INSPECTOR</span><h2>Reply lab</h2><p>Inspect the business context and instruction bundle before testing through your real server-side AI endpoint.</p></div></div>
+        <label className="sr-auto-lab-label">Sample customer message<textarea rows={4} value={testMessage} onChange={e=>setTestMessage(e.target.value)} placeholder="Hi, do you have this product in stock and how much is delivery?"/></label>
+        <button className="sr-auto-main-button button-start" type="button" onClick={buildTestContext}>Build context preview</button>
+        {testContext && <pre className="sr-auto-context-preview">{testContext}</pre>}
+        <div className="sr-auto-safety"><div className="sr-auto-safety-icon"><ShieldCheck size={22}/></div><div><h3>Not a simulated AI answer</h3><p>This tool previews your prompt inputs without pretending to call a model. A true reply test needs a protected server route that retrieves active knowledge, products, conversation history and provider credentials, then calls your configured model.</p></div></div>
+      </section>}
     </main>
   );
 }
