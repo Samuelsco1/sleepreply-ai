@@ -9,7 +9,7 @@ import {
   Plug, Settings, Sparkles, Loader2, RefreshCw, ChevronLeft, ChevronRight,
   CheckCircle2, Clock3, Activity, ShieldCheck, Headphones, Camera, Send,
   Mail, Globe, TrendingUp, CircleHelp, AlertCircle, Contact,
-  Search, Bell, Layers3, BookOpen, CirclePlus
+  Layers3, BookOpen, CirclePlus
 } from "lucide-react";
 
 type Workspace = { id: string; name: string };
@@ -94,7 +94,6 @@ export default function DashboardOverview() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [autoPlay, setAutoPlay] = useState(true);
   const [range, setRange] = useState("7");
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const loadDashboard = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true); else setLoading(true);
@@ -184,56 +183,7 @@ export default function DashboardOverview() {
       <div><div className="ov-eyebrow"><Sparkles size={14}/> SLEEPREPLY AI WORKSPACE</div>
         <h1>{workspace?.name ? `Welcome to ${workspace.name}` : "Welcome to SleepReply AI"}</h1>
         <p>Your conversations, automation and customer activity in one place.</p></div>
-      <div className="ov-header-actions"><div className="ov-search"><Search size={16}/><span>Search your workspace</span><kbd>⌘ K</kbd></div>
-        <div className="ov-notification-wrap">
-          <button
-            type="button"
-            className="ov-icon-button ov-notification-trigger"
-            aria-label="Notifications"
-            aria-expanded={notificationsOpen}
-            aria-haspopup="dialog"
-            onClick={() => setNotificationsOpen((open) => !open)}
-          >
-            <Bell size={18}/>
-            {(conversations.length > 0 || channels.some((c) => c.is_connected && c.is_enabled)) && <i className="ov-notification-dot"/>}
-          </button>
-          {notificationsOpen && (
-            <div className="ov-notification-popover" role="dialog" aria-label="Workspace notifications">
-              <div className="ov-notification-heading">
-                <div><strong>Notifications</strong><small>Workspace updates</small></div>
-                <button type="button" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications">×</button>
-              </div>
-              <div className="ov-notification-list">
-                {conversations.length > 0 && (
-                  <Link href="/dashboard/inbox" className="ov-notification-item" onClick={() => setNotificationsOpen(false)}>
-                    <span className="ov-notification-icon blue"><MessageSquare size={17}/></span>
-                    <span><strong>Recent customer conversations</strong><small>{conversations.length} recent conversation{conversations.length === 1 ? "" : "s"} loaded. Check your inbox for replies.</small></span>
-                    <ArrowRight size={15}/>
-                  </Link>
-                )}
-                {channels.some((c) => c.is_connected && c.is_enabled) && (
-                  <Link href="/dashboard/integrations" className="ov-notification-item" onClick={() => setNotificationsOpen(false)}>
-                    <span className="ov-notification-icon green"><Plug size={17}/></span>
-                    <span><strong>Channels are connected</strong><small>{channels.filter((c) => c.is_connected && c.is_enabled).length} active channel{channels.filter((c) => c.is_connected && c.is_enabled).length === 1 ? "" : "s"} ready to receive messages.</small></span>
-                    <ArrowRight size={15}/>
-                  </Link>
-                )}
-                {!aiSettings && (
-                  <Link href="/dashboard/automation" className="ov-notification-item" onClick={() => setNotificationsOpen(false)}>
-                    <span className="ov-notification-icon purple"><Bot size={17}/></span>
-                    <span><strong>Finish setting up your AI</strong><small>Configure your assistant to enable automated customer replies.</small></span>
-                    <ArrowRight size={15}/>
-                  </Link>
-                )}
-                {conversations.length === 0 && !channels.some((c) => c.is_connected && c.is_enabled) && aiSettings && (
-                  <div className="ov-notification-empty"><CheckCircle2 size={22}/><strong>You’re all caught up</strong><small>No new workspace activity is available yet.</small></div>
-                )}
-              </div>
-              <div className="ov-notification-footer"><button type="button" onClick={() => { setNotificationsOpen(false); void loadDashboard(true); }}>Refresh updates</button></div>
-            </div>
-          )}
-        </div>
-        <button onClick={() => void loadDashboard(true)} disabled={refreshing} className="ov-button ov-button-light"><RefreshCw size={15} className={refreshing ? "animate-spin" : ""}/>Refresh</button></div>
+      <div className="ov-header-actions"><button onClick={() => void loadDashboard(true)} disabled={refreshing} className="ov-button ov-button-light"><RefreshCw size={15} className={refreshing ? "animate-spin" : ""}/>Refresh</button></div>
     </div>
     {error && <div className="ov-error"><AlertCircle size={18}/><span>{error}</span><button onClick={() => void loadDashboard()}>Retry</button></div>}
 
