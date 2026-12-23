@@ -343,7 +343,9 @@ export default function IntegrationsPage() {
       };
       window.addEventListener("message", receiveSignupMessage);
 
-      window.FB.login(async (response) => {
+      // Meta FB.login requires a regular callback; keep async work inside an IIFE.
+      window.FB.login((response) => {
+        void (async () => {
         window.removeEventListener("message", receiveSignupMessage);
         const code = response.authResponse?.code;
         if (!code) {
@@ -368,6 +370,7 @@ export default function IntegrationsPage() {
           setConnectingChannel("");
           setMetaSignupData(null);
         }
+        })();
       }, {
         config_id: META_WHATSAPP_CONFIG_ID,
         response_type: "code",
@@ -1243,7 +1246,7 @@ export default function IntegrationsPage() {
               This workspace should use official provider APIs and secure
               server-side token storage. Connecting a channel requires the
               provider&apos;s authorization and webhook configuration.
-              Never paste your channel access tokens into this dashboard. Meta connections launch Embedded Signup; server-side completion must exchange the authorization code and securely save each workspace&apos;s account details.
+              Never paste your channel access tokens into this dashboard. Meta connections launch Embedded Signup; server-side completion must exchange the authorization code and securely save each workspace's account details.
             </p>
           </div>
         </div>
