@@ -144,7 +144,7 @@
 
 /* Purple sidebar theme with high-contrast white navigation */
 .sr-sidebar {
-  background: #6d55df !important;
+  background: #4B168C !important;
   color: #ffffff !important;
   border-right-color: rgba(255, 255, 255, 0.18) !important;
 }
@@ -183,7 +183,7 @@
 }
 
 .sr-sidebar .sr-nav-badge {
-  color: #5b43c5 !important;
+  color: #4B168C !important;
   background: #ffffff !important;
 }
 
@@ -234,7 +234,7 @@
 
 .sr-sidebar .sr-upgrade-button {
   background: #ffffff !important;
-  color: #5b43c5 !important;
+  color: #4B168C !important;
 }
 
 .sr-sidebar .sr-sidebar-profile {
