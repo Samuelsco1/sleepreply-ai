@@ -1,5 +1,4 @@
-
-        .sr-integrations .integrations-page {
+.sr-integrations .integrations-page {
           min-height: 100vh;
           background: #f7f8fc;
           color: #17182b;
@@ -443,4 +442,50 @@
             padding: 10px;
           }
         }
-      
+
+/* Meta channel connection states and accessible interaction polish */
+.sr-integrations .connect-button:disabled,
+.sr-integrations .setup-button:disabled,
+.sr-integrations .refresh-button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+.sr-integrations button:focus-visible,
+.sr-integrations input:focus-visible,
+.sr-integrations select:focus-visible,
+.sr-integrations a:focus-visible {
+  outline: 3px solid rgba(109, 85, 223, .3);
+  outline-offset: 3px;
+}
+
+.sr-integrations .channel-card {
+  min-width: 0;
+}
+
+.sr-integrations .channel-footer > * {
+  min-width: 0;
+}
+
+.sr-integrations .connect-button,
+.sr-integrations .setup-button,
+.sr-integrations .refresh-button {
+  transition: background-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.sr-integrations .connect-button:hover:not(:disabled),
+.sr-integrations .setup-button:hover:not(:disabled),
+.sr-integrations .refresh-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-integrations *,
+  .sr-integrations *::before,
+  .sr-integrations *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

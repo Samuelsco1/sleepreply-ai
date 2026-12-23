@@ -7,35 +7,46 @@ import type { SocialChannel } from "@/lib/social/types";
 
 export type InboundMessage = {
   channel: "whatsapp" | "instagram" | "facebook" | "telegram" | "twitter" | "tiktok";
-  /** Provider account/page/phone-number ID; for Telegram use the bot account identifier, not its secret token. */
   accountId: string;
-  /** Provider-scoped customer/sender ID from the inbound event. */
   recipientId: string;
   providerMessageId: string;
+  /** Text, caption, or a readable fallback describing the inbound content. */
   text: string;
   customerName?: string;
+  /** Provider message type, e.g. text, image, audio, video, document, sticker, location. */
+  messageType?: string;
+  /** Media/interactive metadata from the provider. URLs/IDs are not necessarily downloadable without provider auth. */
+  media?: Record<string, unknown> | null;
+  /** Original provider message payload for downstream media handling/audit. */
+  rawMessage?: Record<string, unknown>;
 };
 
 type DbError = { code?: string; message?: string } | null;
+
 function throwIfError(error: DbError, action: string): void {
   if (error) throw new Error(`${action}: ${error.message || "Database operation failed."}`);
 }
 
 /** Invoke only after webhook signature/secret verification, using a trusted server-side Supabase client. */
-export async function processInboundMessage(supabase: any, event: InboundMessage): Promise<Record<string, unknown>> {
+export async function processInboundMessage(
+  supabase: any,
+  event: InboundMessage
+): Promise<Record<string, unknown>> {
   const text = event.text?.trim();
   const providerMessageId = event.providerMessageId?.trim();
   const accountId = event.accountId?.trim();
   const recipientId = event.recipientId?.trim();
 
-  if (!text || !providerMessageId || !accountId || !recipientId) {
-    return { ignored: true, reason: "Missing message text or provider identifiers." };
+  if (!providerMessageId || !accountId || !recipientId || (!text && !event.media)) {
+    return { ignored: true, reason: "Missing message content or provider identifiers." };
   }
+
   if (event.channel === "tiktok") {
     return { ignored: true, reason: "TikTok messaging is not enabled until its approved official messaging API is verified." };
   }
 
-  // Live schema uses channel_account_id, is_connected and is_enabled (not external_account_id/connected/enabled).
+  const contentText = text || `[Customer sent ${event.messageType || "a message"}]`;
+
   const { data: channel, error: channelError } = await supabase
     .from("connected_channels")
     .select("id,workspace_id,channel,channel_account_id,access_token_encrypted,is_connected,is_enabled,token_expires_at,provider_metadata")
@@ -44,6 +55,7 @@ export async function processInboundMessage(supabase: any, event: InboundMessage
     .eq("is_connected", true)
     .eq("is_enabled", true)
     .maybeSingle();
+
   throwIfError(channelError, "Could not look up connected channel");
   if (!channel?.workspace_id) throw new Error("No enabled connected channel matches this webhook account.");
   if (channel.token_expires_at && new Date(channel.token_expires_at).getTime() <= Date.now()) {
@@ -96,11 +108,31 @@ export async function processInboundMessage(supabase: any, event: InboundMessage
   }
   if (!conversation) throw new Error("Conversation could not be resolved.");
 
-  const inbound = await supabase.from("messages").insert({
+  // Store a readable summary in message_text and full provider content in provider_payload
+  // when that column is present in the deployed schema. If not, fall back to message_text.
+  const inboundPayload = {
+    type: event.messageType || "text",
+    media: event.media || null,
+    raw: event.rawMessage || null,
+  };
+
+  let inbound = await supabase.from("messages").insert({
     workspace_id: channel.workspace_id, conversation_id: conversation.id,
     external_message_id: providerMessageId, provider_event_id: providerMessageId,
-    sender_type: "customer", message_text: text, delivery_status: "received", ai_generated: false,
+    sender_type: "customer", message_text: contentText, delivery_status: "received",
+    ai_generated: false, provider_payload: inboundPayload,
   });
+
+  // Backward compatibility if provider_payload has not been added to this database yet.
+  if (inbound.error && /provider_payload|column/i.test(inbound.error.message || "")) {
+    inbound = await supabase.from("messages").insert({
+      workspace_id: channel.workspace_id, conversation_id: conversation.id,
+      external_message_id: providerMessageId, provider_event_id: providerMessageId,
+      sender_type: "customer", message_text: contentText, delivery_status: "received",
+      ai_generated: false,
+    });
+  }
+
   if (inbound.error?.code === "23505") return { duplicate: true };
   throwIfError(inbound.error, "Could not save inbound message");
 
@@ -131,12 +163,19 @@ export async function processInboundMessage(supabase: any, event: InboundMessage
     return null;
   }).filter((m: { role: "user" | "assistant"; content: string } | null): m is { role: "user" | "assistant"; content: string } => m !== null);
 
+  // This current reply-engine interface receives text only. Media messages are represented
+  // with a type-aware prompt; true image/audio/document understanding needs media download,
+  // secure temporary storage and a multimodal provider adapter in reply-engine.
+  const customerMessage = event.media
+    ? `${contentText}\n\nMessage type: ${event.messageType || "attachment"}\nAttachment metadata: ${JSON.stringify(event.media)}`
+    : contentText;
+
   const ai = await generateCustomerReply({
     businessName: settings.business_name || "Business", businessDescription: settings.business_description || "",
     brandVoice: settings.brand_voice || "Friendly, professional and natural",
     systemInstructions: settings.system_instructions || "",
     businessKnowledge: (knowledgeResult.data || []).map((k: { title: string; content: string }) => `${k.title}: ${k.content}`),
-    conversationHistory: history, customerMessage: text,
+    conversationHistory: history, customerMessage,
   });
 
   if (ai.shouldEscalate) {
@@ -161,7 +200,6 @@ export async function processInboundMessage(supabase: any, event: InboundMessage
   throwIfError(replyRow.error, "Could not save outgoing AI reply");
   if (!replyRow.data?.id) throw new Error("Outgoing AI reply record was not created.");
 
-  // Decrypt only on the server. Telegram sender expects the bot token as externalAccountId.
   const decryptedToken = getChannelAccessToken(channel.access_token_encrypted);
   const senderAccountId = event.channel === "telegram" ? decryptedToken : channel.channel_account_id;
   try {
@@ -173,7 +211,6 @@ export async function processInboundMessage(supabase: any, event: InboundMessage
       delivery_status: "sent", external_message_id: sent.providerMessageId || null,
     }).eq("id", replyRow.data.id).eq("workspace_id", channel.workspace_id);
     if (statusUpdate.error) {
-      // Provider may already have accepted the message. Do not label it failed or retry automatically.
       throw new Error("Provider accepted reply, but database status update failed. Check provider logs before retrying.");
     }
     const conversationUpdate = await supabase.from("conversations").update({ last_message_at: new Date().toISOString() })
@@ -181,7 +218,6 @@ export async function processInboundMessage(supabase: any, event: InboundMessage
     throwIfError(conversationUpdate.error, "Could not update conversation after reply");
     return { saved: true, sent: true, providerMessageId: sent.providerMessageId, conversationId: conversation.id };
   } catch (error) {
-    // Only mark failed for known provider rejection. Network timeout / DB update uncertainty must stay queued for reconciliation.
     if (error instanceof Error && /rejected the send request|Telegram rejected/i.test(error.message)) {
       const failed = await supabase.from("messages").update({ delivery_status: "failed" })
         .eq("id", replyRow.data.id).eq("workspace_id", channel.workspace_id);

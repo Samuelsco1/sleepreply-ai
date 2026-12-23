@@ -20,6 +20,24 @@ type ConnectedChannel = {
   connection_error?: string | null;
 };
 
+
+
+type MetaSdk = {
+  init: (options: { appId: string; version: string; xfbml?: boolean; cookie?: boolean }) => void;
+  login: (callback: (response: { authResponse?: { code?: string }; status?: string }) => void, options: Record<string, unknown>) => void;
+};
+
+declare global {
+  interface Window {
+    FB?: MetaSdk;
+    fbAsyncInit?: () => void;
+  }
+}
+
+const META_APP_ID = "1463449665771862";
+const META_GRAPH_VERSION = "v24.0";
+const META_WHATSAPP_CONFIG_ID = "2641879289658281";
+
 type ChannelDefinition = {
   id: string;
   name: string;
@@ -181,6 +199,8 @@ export default function IntegrationsPage() {
   const [telegramModal, setTelegramModal] = useState(false);
   const [telegramToken, setTelegramToken] = useState("");
   const [connectingChannel, setConnectingChannel] = useState("");
+  const [metaSdkReady, setMetaSdkReady] = useState(false);
+  const [metaSignupData, setMetaSignupData] = useState<Record<string, unknown> | null>(null);
 
   const loadChannels = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -246,6 +266,30 @@ export default function IntegrationsPage() {
   }, []);
 
   useEffect(() => {
+    if (window.FB) {
+      window.FB.init({ appId: META_APP_ID, version: META_GRAPH_VERSION, xfbml: false, cookie: true });
+      setMetaSdkReady(true);
+      return;
+    }
+
+    window.fbAsyncInit = () => {
+      window.FB?.init({ appId: META_APP_ID, version: META_GRAPH_VERSION, xfbml: false, cookie: true });
+      setMetaSdkReady(Boolean(window.FB));
+    };
+
+    if (!document.getElementById("facebook-jssdk")) {
+      const script = document.createElement("script");
+      script.id = "facebook-jssdk";
+      script.async = true;
+      script.defer = true;
+      script.crossOrigin = "anonymous";
+      script.src = "https://connect.facebook.net/en_US/sdk.js";
+      script.onerror = () => setError("Unable to load Meta's Facebook SDK. Check your connection and try again.");
+      document.body.appendChild(script);
+    }
+  }, []);
+
+  useEffect(() => {
     loadChannels();
   }, [loadChannels]);
 
@@ -274,7 +318,66 @@ export default function IntegrationsPage() {
 
   const connectChannel = async (channelId: string) => {
     if (channelId === "whatsapp" || channelId === "instagram" || channelId === "facebook") {
-      window.location.href = `/api/channels/connect/meta?channel=${encodeURIComponent(channelId)}`;
+      if (!window.FB || !metaSdkReady) {
+        setError("Meta login is still loading. Please wait a moment and try again.");
+        return;
+      }
+
+      setConnectingChannel(channelId);
+      setError("");
+      setNotice("");
+      setMetaSignupData(null);
+
+      // Embedded Signup sends account/WABA details to this page via postMessage.
+      const receiveSignupMessage = (event: MessageEvent) => {
+        if (event.origin !== "https://www.facebook.com" && event.origin !== "https://web.facebook.com") return;
+        if (typeof event.data !== "string") return;
+        try {
+          const parsed = JSON.parse(event.data);
+          if (parsed.type === "WA_EMBEDDED_SIGNUP" || parsed.event === "FINISH") {
+            setMetaSignupData(parsed.data ?? parsed);
+          }
+        } catch {
+          // Ignore unrelated Meta SDK messages.
+        }
+      };
+      window.addEventListener("message", receiveSignupMessage);
+
+      window.FB.login(async (response) => {
+        window.removeEventListener("message", receiveSignupMessage);
+        const code = response.authResponse?.code;
+        if (!code) {
+          setConnectingChannel("");
+          setNotice("Meta signup was cancelled or did not return an authorization code. Please try again.");
+          return;
+        }
+
+        try {
+          const completion = await fetch("/api/channels/connect/meta/embedded", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channel: channelId, code, signupData: metaSignupData }),
+          });
+          const result = await completion.json().catch(() => ({}));
+          if (!completion.ok) throw new Error(result.error || "Meta account connection could not be completed.");
+          setNotice(`${channelId === "whatsapp" ? "WhatsApp Business" : channelId === "instagram" ? "Instagram" : "Facebook Messenger"} connection completed. Refreshing channels…`);
+          await loadChannels(true);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Meta account connection failed.");
+        } finally {
+          setConnectingChannel("");
+          setMetaSignupData(null);
+        }
+      }, {
+        config_id: META_WHATSAPP_CONFIG_ID,
+        response_type: "code",
+        override_default_response_type: true,
+        extras: {
+          setup: {},
+          featureType: channelId === "whatsapp" ? "whatsapp_business_app_onboarding" : channelId,
+          sessionInfoVersion: "3",
+        },
+      });
       return;
     }
 
@@ -1042,9 +1145,9 @@ export default function IntegrationsPage() {
                             : "setup-button"
                         }
                         onClick={() => connectChannel(channel.id)}
-                        disabled={connectingChannel === channel.id}
+                        disabled={connectingChannel === channel.id || (channel.id !== "telegram" && ["whatsapp", "instagram", "facebook"].includes(channel.id) && !metaSdkReady)}
                       >
-                        {channel.available ? "Connect channel" : "Coming soon"}
+                        {connectingChannel === channel.id ? "Connecting…" : channel.available ? "Connect channel" : "Coming soon"}
                       </button>
                     )}
                   </div>
@@ -1140,7 +1243,7 @@ export default function IntegrationsPage() {
               This workspace should use official provider APIs and secure
               server-side token storage. Connecting a channel requires the
               provider&apos;s authorization and webhook configuration.
-              Never paste your channel access tokens into this dashboard.
+              Never paste your channel access tokens into this dashboard. Meta connections launch Embedded Signup; server-side completion must exchange the authorization code and securely save each workspace&apos;s account details.
             </p>
           </div>
         </div>
