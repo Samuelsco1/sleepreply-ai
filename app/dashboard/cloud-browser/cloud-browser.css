@@ -14,3 +14,91 @@
 @media(max-width:1000px){.sr-cloud-browser-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sr-cloud-browser-toolbar{flex-direction:column}.sr-cloud-browser-tools{width:100%}.sr-cloud-browser-tools input{flex:1;min-width:180px}}
 @media(max-width:900px){.sr-cb-workspace{grid-template-columns:1fr}.sr-cb-activity-list{max-height:260px}}
 @media(max-width:600px){.sr-cloud-browser-page{padding:18px 12px}.sr-cloud-browser-header{flex-direction:column}.sr-cloud-browser-header h1{font-size:26px}.sr-cloud-browser-primary{width:100%}.sr-cloud-browser-hero{align-items:flex-start;flex-wrap:wrap;padding:16px}.sr-cloud-browser-hero>span{margin-left:64px}.sr-cloud-browser-stats{gap:10px}.sr-cloud-browser-stats>div{padding:15px}.sr-cloud-browser-stats strong{font-size:22px}.sr-cloud-browser-card{padding:15px}.sr-cloud-browser-tools{flex-direction:column}.sr-cloud-browser-tools input,.sr-cloud-browser-tools select{width:100%;min-width:0}.sr-cloud-browser-grid{grid-template-columns:1fr}.sr-cloud-browser-modal{padding:19px}.sr-cb-panel-head{padding:16px}.sr-cb-browser-screen{margin:12px;min-height:220px}.sr-cb-screen-placeholder{min-height:220px}.sr-cb-screen-footer{flex-direction:column}.sr-cb-command-area{padding:8px 15px 18px}.sr-cb-command-form{flex-direction:column}.sr-cb-command-form button{align-self:stretch}.sr-cb-session-actions button{font-size:11px;padding:9px}.sr-cb-status{font-size:10px;padding:7px 9px}}
+
+
+/* Readability fixes: protect Cloud Browser text from dashboard-wide dark theme overrides */
+.sr-cb-browser-panel,
+.sr-cb-activity-panel {
+  background: #ffffff !important;
+  color: #202039 !important;
+  border-color: #e4e5f0 !important;
+}
+.sr-cb-panel-head {
+  background: #f8f7ff !important;
+  border-bottom-color: #e4e5f0 !important;
+}
+.sr-cb-panel-head h2,
+.sr-cb-command-area h3,
+.sr-cb-screen-placeholder strong {
+  color: #17172f !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.sr-cb-eyebrow {
+  color: #6246d5 !important;
+  opacity: 1 !important;
+  font-weight: 800 !important;
+}
+.sr-cb-panel-head h2,
+.sr-cb-command-area h3 {
+  font-size: 19px !important;
+  font-weight: 750 !important;
+  line-height: 1.4 !important;
+}
+.sr-cb-panel-head h2 { margin-top: 5px !important; }
+.sr-cb-command-area p,
+.sr-cb-screen-placeholder,
+.sr-cb-screen-placeholder p,
+.sr-cb-backend-message {
+  color: #565873 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.sr-cb-screen-placeholder {
+  background: #f8f8fc !important;
+}
+.sr-cb-screen-placeholder strong { font-weight: 750 !important; }
+.sr-cb-screen-symbol { color: #6549dc !important; }
+.sr-cb-activity-item p {
+  color: #292943 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.sr-cb-activity-item small,
+.sr-cb-activity-foot,
+.sr-cb-screen-footer {
+  color: #5e607b !important;
+  opacity: 1 !important;
+}
+.sr-cb-screen-footer,
+.sr-cb-activity-foot { background: #f1f2f9 !important; }
+.sr-cb-status,
+.sr-cb-log-count {
+  color: #454661 !important;
+  background: #eeedf7 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+}
+.sr-cb-status-running { color: #126b43 !important; background: #e3f7ec !important; }
+.sr-cb-status-error { color: #982828 !important; background: #ffebeb !important; }
+.sr-cb-status-connecting { color: #805611 !important; background: #fff4d9 !important; }
+.sr-cb-command-form textarea {
+  color: #202039 !important;
+  background: #ffffff !important;
+}
+.sr-cb-command-form textarea::placeholder {
+  color: #777991 !important;
+  opacity: 1 !important;
+}
+.sr-cb-quick-actions button {
+  color: #5035bd !important;
+  background: #f1edff !important;
+  border-color: #dcd3ff !important;
+}
+.sr-cb-quick-actions button:hover {
+  color: #3e279f !important;
+  background: #e6deff !important;
+}
+.sr-cb-activity-mark { color: #563bc8 !important; }
+.sr-cb-activity-mark.success { color: #126b43 !important; }
+.sr-cb-activity-mark.error { color: #982828 !important; }
