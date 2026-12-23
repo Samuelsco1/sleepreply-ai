@@ -107,3 +107,36 @@
 .sr-upgrade-button{padding:8px}
 .sr-sidebar-profile{padding-top:7px}
 @media(max-height:760px){.sr-upgrade-card p{display:none}.sr-upgrade-card h4{margin:6px 0}.sr-upgrade-card{padding:9px}.sr-sidebar-brand{padding-bottom:10px}.sr-workspace-switcher{margin-bottom:10px}.sr-nav-section{margin-bottom:9px}.sr-nav-link{min-height:34px}}
+
+
+/* Clickable notification cards and reliable sidebar navigation */
+.sr-notification-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 9px;
+  transition: background .16s ease;
+}
+.sr-notification-link:hover,
+.sr-notification-link:focus-visible {
+  background: #f6f4ff;
+  outline: 2px solid #e5ddff;
+  outline-offset: -2px;
+}
+.sr-notification-link > div:last-child {
+  min-width: 0;
+}
+.sr-sidebar-nav,
+.sr-sidebar-nav .sr-nav-section,
+.sr-sidebar-nav .sr-nav-link {
+  position: relative;
+  pointer-events: auto;
+}
+.sr-nav-link {
+  cursor: pointer;
+  width: 100%;
+}
+.sr-nav-link:focus-visible {
+  outline: 2px solid #b9a8ff;
+  outline-offset: 1px;
+}

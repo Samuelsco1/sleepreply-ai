@@ -549,25 +549,33 @@ export default function DashboardShell({
                     <span>Today</span>
                   </div>
 
-                  <div className="sr-notification-item">
+                  <Link
+                    href="/dashboard/inbox"
+                    className="sr-notification-item sr-notification-link"
+                    onClick={() => setNotificationsOpen(false)}
+                  >
                     <div className="sr-notification-item-icon">
                       <Icon name="message" size={16} />
                     </div>
                     <div>
                       <strong>New conversations</strong>
-                      <p>You have new customer messages waiting in your inbox.</p>
+                      <p>Open your inbox to view and reply to customer messages.</p>
                     </div>
-                  </div>
+                  </Link>
 
-                  <div className="sr-notification-item">
+                  <Link
+                    href="/dashboard/automation"
+                    className="sr-notification-item sr-notification-link"
+                    onClick={() => setNotificationsOpen(false)}
+                  >
                     <div className="sr-notification-item-icon sr-notification-ai">
                       <Icon name="sparkles" size={16} />
                     </div>
                     <div>
                       <strong>AI assistant ready</strong>
-                      <p>Your AI workspace is ready to be configured.</p>
+                      <p>Open AI Auto-Reply to configure your assistant.</p>
                     </div>
-                  </div>
+                  </Link>
                 </div>
               )}
             </div>
