@@ -515,11 +515,7 @@ export default function DashboardShell({
               <Icon name="menu" size={21} />
             </button>
 
-            <div className="sr-header-breadcrumb">
-              <span>Workspace</span>
-              <span className="sr-breadcrumb-divider">/</span>
-              <strong>{pageTitle}</strong>
-            </div>
+            {/* Workspace / page breadcrumb removed from the dashboard header. */}
           </div>
 
           <div className="sr-header-actions">
