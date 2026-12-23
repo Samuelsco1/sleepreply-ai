@@ -299,7 +299,7 @@ export default function AutomationPage() {
     const rules = settings.system_instructions || DEFAULT_SETTINGS.system_instructions;
     setTestContext(`AI identity: ${business}\\nBusiness details: ${description}\\nBrand voice: ${settings.brand_voice || "Friendly and professional"}\\nSafety instructions: ${rules}\\n\\nIncoming customer message: ${testMessage || "(enter a message above)"}\\n\\nThis is a context/prompt preview only. The live server-side AI provider is not called from this browser page.`);
   }
-\n  if (loading) {
+  if (loading) {
     return (
       <main className="sr-auto-reply-page sr-auto-loading">
         <Loader2 className="sr-auto-spin" size={30} />
