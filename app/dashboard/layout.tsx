@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from "react";
 import "./overview.css";
+import "./sidebar.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useBranding } from "@/lib/installation/use-branding";
