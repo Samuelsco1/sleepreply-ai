@@ -266,27 +266,67 @@ export default function IntegrationsPage() {
   }, []);
 
   useEffect(() => {
-    if (window.FB) {
-      window.FB.init({ appId: META_APP_ID, version: META_GRAPH_VERSION, xfbml: false, cookie: true });
-      setMetaSdkReady(true);
-      return;
-    }
+    let cancelled = false;
 
-    window.fbAsyncInit = () => {
-      window.FB?.init({ appId: META_APP_ID, version: META_GRAPH_VERSION, xfbml: false, cookie: true });
-      setMetaSdkReady(Boolean(window.FB));
+    const initializeSdk = () => {
+      if (!window.FB || cancelled) return false;
+      try {
+        window.FB.init({
+          appId: META_APP_ID,
+          version: META_GRAPH_VERSION,
+          xfbml: false,
+          cookie: true,
+        });
+        if (!cancelled) setMetaSdkReady(true);
+        return true;
+      } catch (sdkError) {
+        console.error("Meta SDK initialization failed:", sdkError);
+        if (!cancelled) setError("Meta SDK loaded but failed to initialize. Check the Meta App ID and SDK settings.");
+        return false;
+      }
     };
 
-    if (!document.getElementById("facebook-jssdk")) {
-      const script = document.createElement("script");
+    if (initializeSdk()) return () => { cancelled = true; };
+
+    window.fbAsyncInit = () => {
+      initializeSdk();
+    };
+
+    let script = document.getElementById("facebook-jssdk") as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement("script");
       script.id = "facebook-jssdk";
+      script.src = "https://connect.facebook.net/en_US/sdk.js";
       script.async = true;
       script.defer = true;
       script.crossOrigin = "anonymous";
-      script.src = "https://connect.facebook.net/en_US/sdk.js";
-      script.onerror = () => setError("Unable to load Meta's Facebook SDK. Check your connection and try again.");
-      document.body.appendChild(script);
+      script.onload = () => {
+        // fbAsyncInit normally initializes the SDK. This is a safe fallback
+        // for cases where the script was already present or the callback raced.
+        if (!window.FB) {
+          setError("Meta SDK script loaded, but the FB object was not created. Check browser extensions or network blocking.");
+          return;
+        }
+        initializeSdk();
+      };
+      script.onerror = () => {
+        if (!cancelled) setError("Unable to load Meta's Facebook SDK. Check your connection, ad blockers, and Content Security Policy.");
+      };
+      document.head.appendChild(script);
+    } else {
+      // Existing script tag may be loading or may have failed previously.
+      const startedAt = Date.now();
+      const poll = window.setInterval(() => {
+        if (initializeSdk() || Date.now() - startedAt > 15000) {
+          window.clearInterval(poll);
+          if (!window.FB && !cancelled) {
+            setError("Meta SDK did not become ready. Reload the page and check whether connect.facebook.net is blocked.");
+          }
+        }
+      }, 250);
     }
+
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -316,10 +356,11 @@ export default function IntegrationsPage() {
     }
   }, [loadChannels]);
 
-  const connectChannel = async (channelId: string) => {
+  const connectChannel = (channelId: string) => {
     if (channelId === "whatsapp" || channelId === "instagram" || channelId === "facebook") {
-      if (!window.FB || !metaSdkReady) {
-        setError("Meta login is still loading. Please wait a moment and try again.");
+      const fb = window.FB;
+      if (!fb || !metaSdkReady) {
+        setError("Meta login SDK is not ready yet. Refresh the page and try again.");
         return;
       }
 
@@ -328,56 +369,95 @@ export default function IntegrationsPage() {
       setNotice("");
       setMetaSignupData(null);
 
-      // Embedded Signup sends account/WABA details to this page via postMessage.
+      let signupData: Record<string, unknown> | null = null;
+      let signupFinished = false;
+
       const receiveSignupMessage = (event: MessageEvent) => {
         if (event.origin !== "https://www.facebook.com" && event.origin !== "https://web.facebook.com") return;
         if (typeof event.data !== "string") return;
         try {
           const parsed = JSON.parse(event.data);
           if (parsed.type === "WA_EMBEDDED_SIGNUP" || parsed.event === "FINISH") {
-            setMetaSignupData(parsed.data ?? parsed);
+            signupData = parsed.data ?? parsed;
+            signupFinished = parsed.event === "FINISH" || parsed.data?.event === "FINISH";
+            setMetaSignupData(signupData);
+            console.info("Meta Embedded Signup event received:", parsed.event || parsed.type, parsed.data);
           }
         } catch {
-          // Ignore unrelated Meta SDK messages.
+          // Ignore unrelated messages from Meta.
         }
       };
+
       window.addEventListener("message", receiveSignupMessage);
 
-      window.FB.login(async (response) => {
-        window.removeEventListener("message", receiveSignupMessage);
-        const code = response.authResponse?.code;
-        if (!code) {
-          setConnectingChannel("");
-          setNotice("Meta signup was cancelled or did not return an authorization code. Please try again.");
-          return;
-        }
+      // IMPORTANT: invoke FB.login synchronously inside the user's click handler.
+      // An async callback can cause SDK type errors and delaying this call can
+      // cause browsers to block the Meta popup.
+      try {
+        fb.login((response) => {
+          void (async () => {
+            window.removeEventListener("message", receiveSignupMessage);
+            const code = response.authResponse?.code;
 
-        try {
-          const completion = await fetch("/api/channels/connect/meta/embedded", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ channel: channelId, code, signupData: metaSignupData }),
-          });
-          const result = await completion.json().catch(() => ({}));
-          if (!completion.ok) throw new Error(result.error || "Meta account connection could not be completed.");
-          setNotice(`${channelId === "whatsapp" ? "WhatsApp Business" : channelId === "instagram" ? "Instagram" : "Facebook Messenger"} connection completed. Refreshing channels…`);
-          await loadChannels(true);
-        } catch (err) {
-          setError(err instanceof Error ? err.message : "Meta account connection failed.");
-        } finally {
-          setConnectingChannel("");
-          setMetaSignupData(null);
-        }
-      }, {
-        config_id: META_WHATSAPP_CONFIG_ID,
-        response_type: "code",
-        override_default_response_type: true,
-        extras: {
-          setup: {},
-          featureType: channelId === "whatsapp" ? "whatsapp_business_app_onboarding" : channelId,
-          sessionInfoVersion: "3",
-        },
-      });
+            if (!code) {
+              setConnectingChannel("");
+              setNotice(
+                response.status === "not_authorized"
+                  ? "Meta authorization was not granted. Please try again and approve the requested permissions."
+                  : "Meta signup was cancelled or the popup did not return an authorization code."
+              );
+              return;
+            }
+
+            try {
+              const data = signupData;
+              const completion = await fetch("/api/channels/connect/meta/embedded", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  channel: channelId,
+                  code,
+                  wabaId: data?.waba_id ?? data?.wabaId ?? data?.whatsapp_business_account_id ?? null,
+                  phoneNumberId: data?.phone_number_id ?? data?.phoneNumberId ?? null,
+                  businessId: data?.business_id ?? data?.businessId ?? null,
+                  pageId: data?.page_id ?? data?.pageId ?? null,
+                  instagramAccountId: data?.instagram_business_account_id ?? data?.instagramAccountId ?? null,
+                  signupData: data,
+                }),
+              });
+              const result = await completion.json().catch(() => ({}));
+              if (!completion.ok) throw new Error(result.error || "Meta account connection could not be completed.");
+              setNotice(`${channelId === "whatsapp" ? "WhatsApp Business" : channelId === "instagram" ? "Instagram" : "Facebook Messenger"} connection completed. Refreshing channels…`);
+              await loadChannels(true);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Meta account connection failed.");
+            } finally {
+              setConnectingChannel("");
+              setMetaSignupData(null);
+            }
+          })();
+        }, {
+          config_id: META_WHATSAPP_CONFIG_ID,
+          response_type: "code",
+          override_default_response_type: true,
+          extras: {
+            setup: {},
+            featureType: channelId === "whatsapp" ? "whatsapp_business_app_onboarding" : channelId,
+            sessionInfoVersion: "3",
+          },
+        });
+      } catch (sdkError) {
+        window.removeEventListener("message", receiveSignupMessage);
+        console.error("FB.login threw an error:", sdkError);
+        setConnectingChannel("");
+        setError(`Meta popup could not be opened: ${sdkError instanceof Error ? sdkError.message : "SDK login failed"}. Check browser popup settings and Meta app configuration.`);
+      }
+
+      // Prevent a stale signup listener if the user closes the dialog without
+      // the SDK callback firing. A successful callback removes it immediately.
+      window.setTimeout(() => {
+        if (!signupFinished) window.removeEventListener("message", receiveSignupMessage);
+      }, 180000);
       return;
     }
 
