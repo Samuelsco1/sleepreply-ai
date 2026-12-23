@@ -370,66 +370,105 @@ export default function IntegrationsPage() {
       setMetaSignupData(null);
 
       let signupData: Record<string, unknown> | null = null;
-      let signupFinished = false;
+      let resolveSignupData: ((data: Record<string, unknown>) => void) | null = null;
+      const signupDataPromise = new Promise<Record<string, unknown>>((resolve) => {
+        resolveSignupData = resolve;
+      });
+
+      const normalizeMetaEvent = (raw: unknown): Record<string, unknown> | null => {
+        let parsed: any = raw;
+        if (typeof parsed === "string") {
+          try { parsed = JSON.parse(parsed); } catch { return null; }
+        }
+        if (!parsed || typeof parsed !== "object") return null;
+        const data = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+        const eventName = String(parsed.event ?? data.event ?? parsed.type ?? "").toUpperCase();
+        const idsPresent = Boolean(
+          data.waba_id || data.wabaId || data.whatsapp_business_account_id ||
+          data.phone_number_id || data.phoneNumberId || data.page_id ||
+          data.instagram_business_account_id || data.instagramAccountId
+        );
+        if (parsed.type === "WA_EMBEDDED_SIGNUP" || eventName.includes("FINISH") || idsPresent) {
+          return { ...data, _metaEvent: eventName, _metaType: parsed.type };
+        }
+        return null;
+      };
 
       const receiveSignupMessage = (event: MessageEvent) => {
-        if (event.origin !== "https://www.facebook.com" && event.origin !== "https://web.facebook.com") return;
-        if (typeof event.data !== "string") return;
-        try {
-          const parsed = JSON.parse(event.data);
-          if (parsed.type === "WA_EMBEDDED_SIGNUP" || parsed.event === "FINISH") {
-            signupData = parsed.data ?? parsed;
-            signupFinished = parsed.event === "FINISH" || parsed.data?.event === "FINISH";
-            setMetaSignupData(signupData);
-            console.info("Meta Embedded Signup event received:", parsed.event || parsed.type, parsed.data);
-          }
-        } catch {
-          // Ignore unrelated messages from Meta.
-        }
+        if (!["https://www.facebook.com", "https://web.facebook.com", "https://m.facebook.com"].includes(event.origin)) return;
+        const data = normalizeMetaEvent(event.data);
+        if (!data) return;
+        signupData = { ...(signupData ?? {}), ...data };
+        setMetaSignupData(signupData);
+        resolveSignupData?.(signupData);
+        console.info("Meta Embedded Signup event received:", data._metaEvent || data._metaType);
       };
 
       window.addEventListener("message", receiveSignupMessage);
 
-      // IMPORTANT: invoke FB.login synchronously inside the user's click handler.
-      // An async callback can cause SDK type errors and delaying this call can
-      // cause browsers to block the Meta popup.
       try {
+        // Call FB.login synchronously from the click handler; callback must not be async.
         fb.login((response) => {
           void (async () => {
-            window.removeEventListener("message", receiveSignupMessage);
             const code = response.authResponse?.code;
-
             if (!code) {
+              window.removeEventListener("message", receiveSignupMessage);
               setConnectingChannel("");
-              setNotice(
-                response.status === "not_authorized"
-                  ? "Meta authorization was not granted. Please try again and approve the requested permissions."
-                  : "Meta signup was cancelled or the popup did not return an authorization code."
-              );
+              setNotice(response.status === "not_authorized"
+                ? "Meta authorization was not granted. Please approve the requested permissions and retry."
+                : "Meta signup was cancelled or did not return an authorization code.");
               return;
             }
 
             try {
-              const data = signupData;
+              // Meta can deliver the authorization callback before its signup postMessage.
+              // Wait for the event data instead of sending an empty signupData object.
+              const data = signupData ?? await Promise.race([
+                signupDataPromise,
+                new Promise<Record<string, unknown>>((resolve) =>
+                  window.setTimeout(() => resolve({}), 25000)
+                ),
+              ]);
+              window.removeEventListener("message", receiveSignupMessage);
+
+              const pick = (...keys: string[]) => {
+                for (const key of keys) {
+                  const value = data[key];
+                  if (typeof value === "string" && value.trim()) return value.trim();
+                }
+                return null;
+              };
+
+              const wabaId = pick("waba_id", "wabaId", "whatsapp_business_account_id", "whatsapp_business_account");
+              const phoneNumberId = pick("phone_number_id", "phoneNumberId", "phone_number");
+              const pageId = pick("page_id", "pageId");
+              const instagramAccountId = pick("instagram_business_account_id", "instagramAccountId", "ig_user_id");
+
+              if (channelId === "whatsapp" && (!wabaId || !phoneNumberId)) {
+                const eventName = String(data._metaEvent || "no completion event");
+                throw new Error(`Meta authorized SleepReply AI, but the signup event did not provide WABA ID and phone number ID (${eventName}). Check the Embedded Signup configuration and make sure the customer completes WhatsApp number registration, not just business asset sharing.`);
+              }
+
               const completion = await fetch("/api/channels/connect/meta/embedded", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   channel: channelId,
                   code,
-                  wabaId: data?.waba_id ?? data?.wabaId ?? data?.whatsapp_business_account_id ?? null,
-                  phoneNumberId: data?.phone_number_id ?? data?.phoneNumberId ?? null,
-                  businessId: data?.business_id ?? data?.businessId ?? null,
-                  pageId: data?.page_id ?? data?.pageId ?? null,
-                  instagramAccountId: data?.instagram_business_account_id ?? data?.instagramAccountId ?? null,
+                  wabaId,
+                  phoneNumberId,
+                  pageId,
+                  instagramAccountId,
+                  accountName: pick("business_name", "businessName", "name", "verified_name"),
                   signupData: data,
                 }),
               });
               const result = await completion.json().catch(() => ({}));
               if (!completion.ok) throw new Error(result.error || "Meta account connection could not be completed.");
-              setNotice(`${channelId === "whatsapp" ? "WhatsApp Business" : channelId === "instagram" ? "Instagram" : "Facebook Messenger"} connection completed. Refreshing channels…`);
+              setNotice(`${channelId === "whatsapp" ? "WhatsApp Business" : channelId === "instagram" ? "Instagram" : "Facebook Messenger"} connected. Refreshing channels…`);
               await loadChannels(true);
             } catch (err) {
+              window.removeEventListener("message", receiveSignupMessage);
               setError(err instanceof Error ? err.message : "Meta account connection failed.");
             } finally {
               setConnectingChannel("");
@@ -453,11 +492,7 @@ export default function IntegrationsPage() {
         setError(`Meta popup could not be opened: ${sdkError instanceof Error ? sdkError.message : "SDK login failed"}. Check browser popup settings and Meta app configuration.`);
       }
 
-      // Prevent a stale signup listener if the user closes the dialog without
-      // the SDK callback firing. A successful callback removes it immediately.
-      window.setTimeout(() => {
-        if (!signupFinished) window.removeEventListener("message", receiveSignupMessage);
-      }, 180000);
+      window.setTimeout(() => window.removeEventListener("message", receiveSignupMessage), 180000);
       return;
     }
 
