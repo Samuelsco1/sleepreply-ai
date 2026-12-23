@@ -102,3 +102,39 @@
 .sr-cb-activity-mark { color: #563bc8 !important; }
 .sr-cb-activity-mark.success { color: #126b43 !important; }
 .sr-cb-activity-mark.error { color: #982828 !important; }
+
+
+/* Cloud Browser feature tabs and integrated management panels */
+.sr-cb-tabs{max-width:1400px;margin:0 auto 22px;display:flex;gap:7px;flex-wrap:wrap;padding:7px;background:#fff;border:1px solid #e8e7f1;border-radius:14px;box-shadow:0 3px 15px #201e4804}
+.sr-cb-tabs button{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:11px 15px;background:transparent;color:#666780;font-size:12px;font-weight:700;cursor:pointer;transition:background .18s,color .18s}
+.sr-cb-tabs button:hover{background:#f4f1ff;color:#6048cf}
+.sr-cb-tabs button.active,.sr-cb-tabs button[aria-selected="true"]{background:#6d55df;color:#fff;box-shadow:0 3px 8px #6d55df25}
+.sr-cb-feature-panel{max-width:1400px;margin:0 auto 22px;background:#fff;border:1px solid #ececf4;border-radius:18px;padding:24px;box-shadow:0 3px 15px #201e4804;min-width:0}
+.sr-cb-feature-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.sr-cb-feature-heading h2{font-size:19px;font-weight:750;color:#202039;margin:0}
+.sr-cb-feature-heading p{font-size:12px;line-height:1.6;color:#77798e;margin:7px 0 0}
+.sr-cb-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sr-cb-feature-card{min-width:0;border:1px solid #e9e8f2;border-radius:15px;padding:18px;background:#fff;display:flex;flex-direction:column;gap:12px}
+.sr-cb-feature-card:hover{border-color:#d7cffb;box-shadow:0 5px 18px #6d55df0c}
+.sr-cb-feature-icon{width:42px;height:42px;border-radius:13px;background:#efecff;color:#6d55df;display:grid;place-items:center;font-size:20px}
+.sr-cb-feature-card h3{font-size:14px;color:#292943;margin:0}
+.sr-cb-feature-card p{font-size:12px;line-height:1.6;color:#77798e;margin:0}
+.sr-cb-feature-badge{display:inline-flex;align-self:flex-start;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:750;background:#fff4d9;color:#805611}
+.sr-cb-feature-card button{margin-top:auto;align-self:flex-start;border:1px solid #ded8f9;background:#f3efff;color:#6048cf;border-radius:9px;padding:9px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.sr-cb-feature-card button:disabled{opacity:.55;cursor:not-allowed}
+.sr-cb-feature-empty{padding:34px 20px;text-align:center;background:#f8f8fc;border:1px dashed #dcdbea;border-radius:13px;color:#77798e;font-size:12px;line-height:1.6}
+.sr-cb-feature-empty strong{display:block;color:#34334a;font-size:14px;margin-bottom:6px}
+.sr-cb-feature-note{margin-top:18px;border:1px solid #f0e2bc;background:#fff9eb;color:#85651d;border-radius:12px;padding:13px 15px;font-size:11px;line-height:1.6}
+.sr-cb-history-table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}
+.sr-cb-history-table th{text-align:left;background:#f7f6fc;color:#666780;font-size:10px;text-transform:uppercase;letter-spacing:.6px;padding:13px;border-bottom:1px solid #e9e8f2}
+.sr-cb-history-table td{padding:14px 13px;color:#45455f;border-bottom:1px solid #f0eff6}
+.sr-cb-history-table-wrap{overflow-x:auto;border:1px solid #ececf4;border-radius:12px}
+.sr-cb-settings-list{display:grid;gap:0}
+.sr-cb-settings-list>div{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 0;border-bottom:1px solid #f0eff6}
+.sr-cb-settings-list>div:last-child{border-bottom:0}
+.sr-cb-settings-list strong{display:block;font-size:13px;color:#34334a}
+.sr-cb-settings-list p{font-size:11px;color:#77798e;line-height:1.5;margin:5px 0 0}
+.sr-cb-toggle-on,.sr-cb-toggle-off{border:0;border-radius:20px;padding:7px 11px;font-size:10px;font-weight:750;white-space:nowrap}
+.sr-cb-toggle-on{background:#e3f7ec;color:#126b43}.sr-cb-toggle-off{background:#eeedf7;color:#666780}
+@media(max-width:900px){.sr-cb-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sr-cb-tabs{overflow-x:auto;flex-wrap:nowrap}.sr-cb-tabs button{white-space:nowrap;flex-shrink:0}}
+@media(max-width:600px){.sr-cb-feature-panel{padding:16px}.sr-cb-feature-grid{grid-template-columns:1fr}.sr-cb-feature-heading{flex-direction:column}.sr-cb-tabs{margin-bottom:16px;padding:5px}.sr-cb-tabs button{padding:10px 12px;font-size:11px}.sr-cb-settings-list>div{align-items:flex-start}.sr-cb-history-table{font-size:11px}}

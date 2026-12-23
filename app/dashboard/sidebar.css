@@ -140,3 +140,116 @@
   outline: 2px solid #b9a8ff;
   outline-offset: 1px;
 }
+
+
+/* Purple sidebar theme with high-contrast white navigation */
+.sr-sidebar {
+  background: #6d55df !important;
+  color: #ffffff !important;
+  border-right-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.sr-sidebar .sr-brand,
+.sr-sidebar .sr-brand-text,
+.sr-sidebar .sr-nav-section-title,
+.sr-sidebar .sr-nav-link,
+.sr-sidebar .sr-nav-link svg,
+.sr-sidebar .sr-nav-link-active,
+.sr-sidebar .sr-nav-link-active svg,
+.sr-sidebar .sr-profile-name,
+.sr-sidebar .sr-profile-menu,
+.sr-sidebar .sr-mobile-close {
+  color: #ffffff !important;
+}
+
+.sr-sidebar .sr-nav-section-title {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.sr-sidebar .sr-nav-link:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+.sr-sidebar .sr-nav-link-active {
+  background: rgba(255, 255, 255, 0.23) !important;
+  color: #ffffff !important;
+  font-weight: 750 !important;
+}
+
+.sr-sidebar .sr-nav-link-active svg,
+.sr-sidebar .sr-nav-link:hover svg {
+  color: #ffffff !important;
+}
+
+.sr-sidebar .sr-nav-badge {
+  color: #5b43c5 !important;
+  background: #ffffff !important;
+}
+
+.sr-sidebar .sr-nav-live-dot {
+  background: #6bffd0 !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18) !important;
+}
+
+.sr-sidebar .sr-workspace-switcher {
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.sr-sidebar .sr-workspace-label,
+.sr-sidebar .sr-workspace-name,
+.sr-sidebar .sr-workspace-chevron {
+  color: #ffffff !important;
+}
+
+.sr-sidebar .sr-workspace-label {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.sr-sidebar .sr-workspace-avatar,
+.sr-sidebar .sr-profile-avatar {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+.sr-sidebar .sr-upgrade-card {
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.sr-sidebar .sr-upgrade-icon {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+.sr-sidebar .sr-upgrade-card h4,
+.sr-sidebar .sr-upgrade-card p {
+  color: #ffffff !important;
+}
+
+.sr-sidebar .sr-upgrade-card p {
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.sr-sidebar .sr-upgrade-button {
+  background: #ffffff !important;
+  color: #5b43c5 !important;
+}
+
+.sr-sidebar .sr-sidebar-profile {
+  border-top-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+.sr-sidebar .sr-profile-email {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+.sr-sidebar .sr-profile-menu:hover,
+.sr-sidebar .sr-mobile-close:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+.sr-sidebar .sr-sidebar-nav {
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent !important;
+}
