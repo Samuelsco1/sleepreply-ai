@@ -943,7 +943,16 @@ export default function InboxPage() {
                   <span>Today</span>
                 </div>
 
-                {selectedConversation.messages.map((message) => {
+                {!historyLoading && selectedConversation.messages.length === 0 && (
+                  <div className="sr-chat-empty-history" role="status">
+                    <div className="sr-chat-empty-icon"><MessageSquare size={22} /></div>
+                    <strong>No messages loaded for this conversation</strong>
+                    <p>When this customer’s message history is available from the connected channel or database, it will appear here.</p>
+                    <button type="button" onClick={() => void refreshInbox()}>Refresh inbox</button>
+                  </div>
+                )}
+
+                {selectedConversation.messages.filter((message) => message.text?.trim()).map((message) => {
                   const isCustomer = message.sender === "customer";
 
                   return (
@@ -1251,22 +1260,22 @@ export default function InboxPage() {
 
               <div className="sr-customer-detail">
                 <span>Location</span>
-                <strong>{selectedConversation.location}</strong>
+                <strong>{selectedConversation.location || "Not available"}</strong>
               </div>
 
               <div className="sr-customer-detail">
                 <span>Customer since</span>
-                <strong>{selectedConversation.customerSince}</strong>
+                <strong>{selectedConversation.customerSince || "Not available"}</strong>
               </div>
 
               <div className="sr-customer-detail">
                 <span>Total orders</span>
-                <strong>{selectedConversation.orders}</strong>
+                <strong>{selectedConversation.orders ?? "Not available"}</strong>
               </div>
 
               <div className="sr-customer-detail">
                 <span>Total spent</span>
-                <strong>{selectedConversation.spent}</strong>
+                <strong>{selectedConversation.spent || "Not available"}</strong>
               </div>
             </div>
 
