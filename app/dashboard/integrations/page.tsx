@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import "./integrations.css";
+import TelegramPersonalConnect from "./telegram-personal-connect";
 
 type ConnectedChannel = {
   id: string;
@@ -19,24 +19,6 @@ type ConnectedChannel = {
   last_verified_at?: string | null;
   connection_error?: string | null;
 };
-
-
-
-type MetaSdk = {
-  init: (options: { appId: string; version: string; xfbml?: boolean; cookie?: boolean }) => void;
-  login: (callback: (response: { authResponse?: { code?: string }; status?: string }) => void, options: Record<string, unknown>) => void;
-};
-
-declare global {
-  interface Window {
-    FB?: MetaSdk;
-    fbAsyncInit?: () => void;
-  }
-}
-
-const META_APP_ID = "1463449665771862";
-const META_GRAPH_VERSION = "v24.0";
-const META_WHATSAPP_CONFIG_ID = "2641879289658281";
 
 type ChannelDefinition = {
   id: string;
@@ -83,8 +65,8 @@ const CHANNELS: ChannelDefinition[] = [
   },
   {
     id: "telegram",
-    name: "Telegram",
-    description: "Connect your Telegram bot for automated conversations.",
+    name: "Telegram Personal Account",
+    description: "Connect your existing Telegram account using phone login and manage personal-account messaging integration.",
     category: "Messaging",
     icon: "➤",
     color: "#229ED9",
@@ -196,11 +178,8 @@ export default function IntegrationsPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All channels");
   const [notice, setNotice] = useState("");
-  const [telegramModal, setTelegramModal] = useState(false);
-  const [telegramToken, setTelegramToken] = useState("");
+  const [telegramPersonalModal, setTelegramPersonalModal] = useState(false);
   const [connectingChannel, setConnectingChannel] = useState("");
-  const [metaSdkReady, setMetaSdkReady] = useState(false);
-  const [metaSignupData, setMetaSignupData] = useState<Record<string, unknown> | null>(null);
 
   const loadChannels = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -266,70 +245,6 @@ export default function IntegrationsPage() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const initializeSdk = () => {
-      if (!window.FB || cancelled) return false;
-      try {
-        window.FB.init({
-          appId: META_APP_ID,
-          version: META_GRAPH_VERSION,
-          xfbml: false,
-          cookie: true,
-        });
-        if (!cancelled) setMetaSdkReady(true);
-        return true;
-      } catch (sdkError) {
-        console.error("Meta SDK initialization failed:", sdkError);
-        if (!cancelled) setError("Meta SDK loaded but failed to initialize. Check the Meta App ID and SDK settings.");
-        return false;
-      }
-    };
-
-    if (initializeSdk()) return () => { cancelled = true; };
-
-    window.fbAsyncInit = () => {
-      initializeSdk();
-    };
-
-    let script = document.getElementById("facebook-jssdk") as HTMLScriptElement | null;
-    if (!script) {
-      script = document.createElement("script");
-      script.id = "facebook-jssdk";
-      script.src = "https://connect.facebook.net/en_US/sdk.js";
-      script.async = true;
-      script.defer = true;
-      script.crossOrigin = "anonymous";
-      script.onload = () => {
-        // fbAsyncInit normally initializes the SDK. This is a safe fallback
-        // for cases where the script was already present or the callback raced.
-        if (!window.FB) {
-          setError("Meta SDK script loaded, but the FB object was not created. Check browser extensions or network blocking.");
-          return;
-        }
-        initializeSdk();
-      };
-      script.onerror = () => {
-        if (!cancelled) setError("Unable to load Meta's Facebook SDK. Check your connection, ad blockers, and Content Security Policy.");
-      };
-      document.head.appendChild(script);
-    } else {
-      // Existing script tag may be loading or may have failed previously.
-      const startedAt = Date.now();
-      const poll = window.setInterval(() => {
-        if (initializeSdk() || Date.now() - startedAt > 15000) {
-          window.clearInterval(poll);
-          if (!window.FB && !cancelled) {
-            setError("Meta SDK did not become ready. Reload the page and check whether connect.facebook.net is blocked.");
-          }
-        }
-      }, 250);
-    }
-
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
     loadChannels();
   }, [loadChannels]);
 
@@ -356,203 +271,20 @@ export default function IntegrationsPage() {
     }
   }, [loadChannels]);
 
-  const connectChannel = (channelId: string) => {
+  const connectChannel = async (channelId: string) => {
     if (channelId === "whatsapp" || channelId === "instagram" || channelId === "facebook") {
-      const fb = window.FB;
-      if (!fb || !metaSdkReady) {
-        setError("Meta login SDK is not ready yet. Refresh the page and try again.");
-        return;
-      }
-
-      setConnectingChannel(channelId);
-      setError("");
-      setNotice("");
-      setMetaSignupData(null);
-
-      let signupData: Record<string, unknown> | null = null;
-      let resolveSignupData: ((data: Record<string, unknown>) => void) | null = null;
-      const signupDataPromise = new Promise<Record<string, unknown>>((resolve) => {
-        resolveSignupData = resolve;
-      });
-
-      const normalizeMetaEvent = (raw: unknown): Record<string, unknown> | null => {
-        let parsed: any = raw;
-        if (typeof parsed === "string") {
-          try { parsed = JSON.parse(parsed); } catch { return null; }
-        }
-        if (!parsed || typeof parsed !== "object") return null;
-        const data = parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
-        const eventName = String(parsed.event ?? data.event ?? parsed.type ?? "").toUpperCase();
-        const idsPresent = Boolean(
-          data.waba_id || data.wabaId || data.whatsapp_business_account_id ||
-          data.phone_number_id || data.phoneNumberId || data.page_id ||
-          data.instagram_business_account_id || data.instagramAccountId
-        );
-        if (parsed.type === "WA_EMBEDDED_SIGNUP" || eventName.includes("FINISH") || idsPresent) {
-          return { ...data, _metaEvent: eventName, _metaType: parsed.type };
-        }
-        return null;
-      };
-
-      const receiveSignupMessage = (event: MessageEvent) => {
-        if (!["https://www.facebook.com", "https://web.facebook.com", "https://m.facebook.com"].includes(event.origin)) return;
-        const data = normalizeMetaEvent(event.data);
-        if (!data) return;
-        signupData = { ...(signupData ?? {}), ...data };
-        setMetaSignupData(signupData);
-        resolveSignupData?.(signupData);
-        console.info("Meta Embedded Signup event received:", data._metaEvent || data._metaType);
-      };
-
-      window.addEventListener("message", receiveSignupMessage);
-
-      try {
-        // Call FB.login synchronously from the click handler; callback must not be async.
-        fb.login((response) => {
-          void (async () => {
-            const code = response.authResponse?.code;
-            if (!code) {
-              window.removeEventListener("message", receiveSignupMessage);
-              setConnectingChannel("");
-              setNotice(response.status === "not_authorized"
-                ? "Meta authorization was not granted. Please approve the requested permissions and retry."
-                : "Meta signup was cancelled or did not return an authorization code.");
-              return;
-            }
-
-            try {
-              // Meta can deliver the authorization callback before its signup postMessage.
-              // Wait for the event data instead of sending an empty signupData object.
-              const data = signupData ?? await Promise.race([
-                signupDataPromise,
-                new Promise<Record<string, unknown>>((resolve) =>
-                  window.setTimeout(() => resolve({}), 25000)
-                ),
-              ]);
-              window.removeEventListener("message", receiveSignupMessage);
-
-              const pick = (...keys: string[]) => {
-                for (const key of keys) {
-                  const value = data[key];
-                  if (typeof value === "string" && value.trim()) return value.trim();
-                }
-                return null;
-              };
-
-              const wabaId = pick("waba_id", "wabaId", "whatsapp_business_account_id", "whatsapp_business_account");
-              const phoneNumberId = pick("phone_number_id", "phoneNumberId", "phone_number");
-              const pageId = pick("page_id", "pageId");
-              const instagramAccountId = pick("instagram_business_account_id", "instagramAccountId", "ig_user_id");
-
-              if (channelId === "whatsapp" && (!wabaId || !phoneNumberId)) {
-                const eventName = String(data._metaEvent || "no completion event");
-                throw new Error(`Meta authorized SleepReply AI, but the signup event did not provide WABA ID and phone number ID (${eventName}). Check the Embedded Signup configuration and make sure the customer completes WhatsApp number registration, not just business asset sharing.`);
-              }
-
-              const completion = await fetch("/api/channels/connect/meta/embedded", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  channel: channelId,
-                  code,
-                  wabaId,
-                  phoneNumberId,
-                  pageId,
-                  instagramAccountId,
-                  accountName: pick("business_name", "businessName", "name", "verified_name"),
-                  signupData: data,
-                }),
-              });
-              const result = await completion.json().catch(() => ({}));
-              if (!completion.ok) throw new Error(result.error || "Meta account connection could not be completed.");
-              setNotice(`${channelId === "whatsapp" ? "WhatsApp Business" : channelId === "instagram" ? "Instagram" : "Facebook Messenger"} connected. Refreshing channels…`);
-              await loadChannels(true);
-            } catch (err) {
-              window.removeEventListener("message", receiveSignupMessage);
-              setError(err instanceof Error ? err.message : "Meta account connection failed.");
-            } finally {
-              setConnectingChannel("");
-              setMetaSignupData(null);
-            }
-          })();
-        }, {
-          config_id: META_WHATSAPP_CONFIG_ID,
-          response_type: "code",
-          override_default_response_type: true,
-          extras: {
-            setup: {},
-            featureType: channelId === "whatsapp" ? "whatsapp_business_app_onboarding" : channelId,
-            sessionInfoVersion: "3",
-          },
-        });
-      } catch (sdkError) {
-        window.removeEventListener("message", receiveSignupMessage);
-        console.error("FB.login threw an error:", sdkError);
-        setConnectingChannel("");
-        setError(`Meta popup could not be opened: ${sdkError instanceof Error ? sdkError.message : "SDK login failed"}. Check browser popup settings and Meta app configuration.`);
-      }
-
-      window.setTimeout(() => window.removeEventListener("message", receiveSignupMessage), 180000);
+      window.location.href = `/api/channels/connect/meta?channel=${encodeURIComponent(channelId)}`;
       return;
     }
 
     if (channelId === "telegram") {
-      setTelegramModal(true);
+      setTelegramPersonalModal(true);
       return;
     }
 
     const channel = CHANNELS.find((item) => item.id === channelId);
     setNotice(channel?.setupNote || `${channel?.name ?? "This channel"} setup is not available yet.`);
   };
-
-  const submitTelegramConnection = async () => {
-    const token = telegramToken.trim();
-    if (!token) {
-      setNotice("Enter your Telegram bot token to continue.");
-      return;
-    }
-
-    setConnectingChannel("telegram");
-    setError("");
-    setNotice("");
-
-    try {
-      const connectResponse = await fetch("/api/channels/connect/telegram", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ botToken: token }),
-      });
-      const connectResult = await connectResponse.json().catch(() => ({}));
-
-      if (!connectResponse.ok) {
-        throw new Error(connectResult.error || "Telegram bot connection failed.");
-      }
-
-      const webhookResponse = await fetch("/api/channels/connect/telegram/webhook", {
-        method: "POST",
-      });
-      const webhookResult = await webhookResponse.json().catch(() => ({}));
-
-      setTelegramModal(false);
-      setTelegramToken("");
-      await loadChannels(true);
-
-      if (!webhookResponse.ok) {
-        setNotice(
-          `Telegram bot was connected, but webhook setup failed: ${
-            webhookResult.error || "Please check your public app URL and try webhook setup again."
-          }`
-        );
-      } else {
-        setNotice("Telegram bot connected and webhook registered successfully.");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to connect Telegram.");
-    } finally {
-      setConnectingChannel("");
-    }
-  };
-
 
   const getChannelRecord = (channelId: string) => {
     return channels.find(
@@ -1260,9 +992,9 @@ export default function IntegrationsPage() {
                             : "setup-button"
                         }
                         onClick={() => connectChannel(channel.id)}
-                        disabled={connectingChannel === channel.id || (channel.id !== "telegram" && ["whatsapp", "instagram", "facebook"].includes(channel.id) && !metaSdkReady)}
+                        disabled={connectingChannel === channel.id}
                       >
-                        {connectingChannel === channel.id ? "Connecting…" : channel.available ? "Connect channel" : "Coming soon"}
+                        {channel.available ? "Connect channel" : "Coming soon"}
                       </button>
                     )}
                   </div>
@@ -1272,79 +1004,50 @@ export default function IntegrationsPage() {
           </div>
         )}
 
-        {telegramModal && (
+        {telegramPersonalModal && (
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="telegram-connect-title"
+            aria-label="Connect Telegram personal account"
             style={{
               position: "fixed",
               inset: 0,
               zIndex: 1000,
-              background: "rgba(20, 18, 40, 0.48)",
+              background: "rgba(20, 18, 40, 0.55)",
               display: "grid",
               placeItems: "center",
               padding: 18,
+              overflowY: "auto",
             }}
             onClick={(event) => {
-              if (event.target === event.currentTarget && !connectingChannel) {
-                setTelegramModal(false);
+              if (event.target === event.currentTarget) {
+                setTelegramPersonalModal(false);
               }
             }}
           >
             <div
               style={{
                 width: "100%",
-                maxWidth: 460,
+                maxWidth: 680,
+                maxHeight: "90vh",
+                overflowY: "auto",
                 background: "#fff",
                 borderRadius: 18,
-                padding: 25,
+                padding: 20,
                 boxShadow: "0 20px 60px rgba(0,0,0,.18)",
               }}
             >
-              <h2 id="telegram-connect-title" style={{ margin: "0 0 8px", fontSize: 21 }}>
-                Connect Telegram Bot
-              </h2>
-              <p style={{ color: "#77798e", fontSize: 13, lineHeight: 1.7, marginBottom: 18 }}>
-                Paste your bot token from BotFather. The app will validate it and register the webhook securely.
-              </p>
-              <input
-                type="password"
-                autoComplete="off"
-                value={telegramToken}
-                onChange={(event) => setTelegramToken(event.target.value)}
-                placeholder="Telegram bot token"
-                aria-label="Telegram bot token"
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  border: "1px solid #e7e7f0",
-                  borderRadius: 11,
-                  padding: "13px 14px",
-                  fontSize: 14,
-                  outlineColor: "#8c78e8",
-                  marginBottom: 17,
-                }}
-              />
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
                 <button
                   type="button"
                   className="refresh-button"
-                  disabled={Boolean(connectingChannel)}
-                  onClick={() => setTelegramModal(false)}
+                  onClick={() => setTelegramPersonalModal(false)}
+                  aria-label="Close Telegram personal account connection"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="connect-button"
-                  disabled={Boolean(connectingChannel)}
-                  onClick={submitTelegramConnection}
-                  style={{ opacity: connectingChannel ? 0.65 : 1 }}
-                >
-                  {connectingChannel ? "Connecting..." : "Connect bot"}
+                  Close ✕
                 </button>
               </div>
+              <TelegramPersonalConnect />
             </div>
           </div>
         )}
@@ -1358,7 +1061,7 @@ export default function IntegrationsPage() {
               This workspace should use official provider APIs and secure
               server-side token storage. Connecting a channel requires the
               provider&apos;s authorization and webhook configuration.
-              Never paste your channel access tokens into this dashboard. Meta connections launch Embedded Signup; server-side completion must exchange the authorization code and securely save the account details for each workspace.
+              Never paste your channel access tokens into this dashboard.
             </p>
           </div>
         </div>

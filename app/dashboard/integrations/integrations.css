@@ -489,3 +489,172 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Telegram Personal Account connection modal */
+.sr-integrations .telegram-personal-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  overflow-y: auto;
+  background: rgba(20, 18, 40, 0.58);
+  backdrop-filter: blur(5px);
+}
+
+.sr-integrations .telegram-personal-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: min(90vh, 850px);
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #ececf4;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 24px 70px rgba(20, 18, 40, 0.22);
+}
+
+.sr-integrations .telegram-personal-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.sr-integrations .telegram-personal-modal-title {
+  margin: 0;
+  color: #17182b;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.sr-integrations .telegram-personal-modal-close {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid #e7e7f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #5b5a70;
+  cursor: pointer;
+}
+
+.sr-integrations .telegram-personal-modal-close:hover {
+  background: #f5f3ff;
+  color: #6d55df;
+}
+
+.sr-integrations .telegram-personal-connect {
+  width: 100%;
+  color: #37364d;
+}
+
+.sr-integrations .telegram-personal-connect h2,
+.sr-integrations .telegram-personal-connect h3 {
+  color: #17182b;
+  font-weight: 750;
+  letter-spacing: -0.4px;
+}
+
+.sr-integrations .telegram-personal-connect p {
+  color: #77798e;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.sr-integrations .telegram-personal-connect label {
+  display: block;
+  margin: 14px 0 7px;
+  color: #49485e;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.sr-integrations .telegram-personal-connect input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #e3e3ef;
+  border-radius: 11px;
+  padding: 11px 13px;
+  background: #fff;
+  color: #17182b;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.sr-integrations .telegram-personal-connect input:focus {
+  border-color: #8c78e8;
+  box-shadow: 0 0 0 3px #efecff;
+}
+
+.sr-integrations .telegram-personal-connect button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: #6d55df;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color .18s ease, transform .18s ease;
+}
+
+.sr-integrations .telegram-personal-connect button:hover:not(:disabled) {
+  background: #5b43ca;
+  transform: translateY(-1px);
+}
+
+.sr-integrations .telegram-personal-connect button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+}
+
+.sr-integrations .telegram-personal-connect .error,
+.sr-integrations .telegram-personal-connect [role="alert"] {
+  padding: 12px 14px;
+  border: 1px solid #ffd6d6;
+  border-radius: 10px;
+  background: #fff0f0;
+  color: #a52d2d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.sr-integrations .telegram-personal-connect .success,
+.sr-integrations .telegram-personal-connect [role="status"] {
+  padding: 12px 14px;
+  border: 1px solid #ccebd9;
+  border-radius: 10px;
+  background: #e9f8ef;
+  color: #16834f;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .sr-integrations .telegram-personal-modal-overlay {
+    align-items: start;
+    padding: 10px;
+  }
+
+  .sr-integrations .telegram-personal-modal {
+    max-height: calc(100vh - 20px);
+    border-radius: 16px;
+    padding: 17px;
+  }
+
+  .sr-integrations .telegram-personal-modal-title {
+    font-size: 18px;
+  }
+
+  .sr-integrations .telegram-personal-connect button {
+    width: 100%;
+  }
+}
