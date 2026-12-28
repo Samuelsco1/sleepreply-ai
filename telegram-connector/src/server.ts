@@ -5,6 +5,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import * as tdl from 'tdl';
+import { getTdjson } from 'prebuilt-tdlib';
+
+// Load the packaged TDLib native shared library instead of relying on
+// libtdjson.so being installed globally on the host (Render/Linux).
+tdl.configure({ tdjson: getTdjson() });
 
 const app = express();
 app.use(helmet());
