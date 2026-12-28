@@ -1,5 +1,7 @@
 "use client";
 
+import "./inbox.css";
+
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useInboxConversations } from "@/hooks/use-inbox-conversations";
 type IconProps = { size?: number; className?: string; style?: React.CSSProperties };
