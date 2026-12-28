@@ -63,7 +63,7 @@ export async function GET(
 
     const { data: conversation, error: conversationError } = await supabase
       .from("conversations")
-      .select("id, workspace_id")
+      .select("id, workspace_id, customer_id, channel")
       .eq("id", conversationId)
       .eq("workspace_id", workspace.id)
       .maybeSingle();
@@ -81,6 +81,57 @@ export async function GET(
         { success: false, error: "Conversation not found." },
         { status: 404 }
       );
+    }
+
+    // On opening a Telegram thread, pull recent history from the authenticated
+    // TDLib personal account and persist unseen provider messages.
+    if (String(conversation.channel || "").toLowerCase().includes("telegram")) {
+      const { data: customer, error: customerError } = await supabase
+        .from("customers")
+        .select("external_customer_id")
+        .eq("id", conversation.customer_id)
+        .eq("workspace_id", workspace.id)
+        .maybeSingle();
+      if (customerError) throw customerError;
+      if (customer?.external_customer_id) {
+        const connectorUrl = process.env.TELEGRAM_CONNECTOR_URL?.trim();
+        const connectorSecret = process.env.TELEGRAM_CONNECTOR_SECRET;
+        if (connectorUrl && connectorSecret) {
+          const historyUrl = new URL(`/v1/inbox/chats/${encodeURIComponent(customer.external_customer_id)}/messages`, connectorUrl);
+          historyUrl.searchParams.set("workspaceId", workspace.id);
+          historyUrl.searchParams.set("limit", "80");
+          const historyResponse = await fetch(historyUrl, {
+            headers: { "x-connector-secret": connectorSecret },
+            cache: "no-store",
+            signal: AbortSignal.timeout(25000),
+          });
+          const historyResult = await historyResponse.json().catch(() => ({}));
+          if (historyResponse.ok && Array.isArray(historyResult.messages)) {
+            for (const telegramMessage of historyResult.messages as Array<Record<string, unknown>>) {
+              const providerId = `telegram:${customer.external_customer_id}:${String(telegramMessage.id)}`;
+              const exists = await supabase.from("messages").select("id")
+                .eq("workspace_id", workspace.id).eq("provider_event_id", providerId).maybeSingle();
+              if (exists.error) throw exists.error;
+              if (exists.data) continue;
+              const saved = await supabase.from("messages").insert({
+                workspace_id: workspace.id,
+                conversation_id: conversationId,
+                external_message_id: String(telegramMessage.id),
+                provider_event_id: providerId,
+                sender_type: (telegramMessage.is_outgoing ?? telegramMessage.outgoing) ? "agent" : "customer",
+                content: String(telegramMessage.text || (telegramMessage.content_type ? `[${String(telegramMessage.content_type)}]` : "")),
+                message_text: String(telegramMessage.text || (telegramMessage.content_type ? `[${String(telegramMessage.content_type)}]` : "")),
+                delivery_status: "received",
+                ai_generated: false,
+                provider_payload: telegramMessage,
+              });
+              if (saved.error) throw saved.error;
+            }
+          } else {
+            console.warn("Telegram history sync skipped:", historyResult.error || historyResponse.status, historyResult);
+          }
+        }
+      }
     }
 
     const { data: rows, error: messagesError } = await supabase
@@ -185,7 +236,7 @@ export async function POST(
 
     const { data: conversation, error: conversationError } = await supabase
       .from("conversations")
-      .select("id, workspace_id, status, human_takeover")
+      .select("id, workspace_id, customer_id, channel, status, human_takeover")
       .eq("id", conversationId)
       .eq("workspace_id", workspace.id)
       .maybeSingle();
@@ -205,6 +256,48 @@ export async function POST(
       );
     }
 
+    let deliveryStatus = "queued";
+    let providerMessageId: string | null = null;
+    let externallyDelivered = false;
+
+    // Telegram personal-account replies are delivered through the existing
+    // persistent TDLib connector. Other channel adapters are handled separately.
+    if (String(conversation.channel || "").toLowerCase().includes("telegram")) {
+      const { data: customer, error: customerError } = await supabase
+        .from("customers")
+        .select("external_customer_id")
+        .eq("id", conversation.customer_id)
+        .eq("workspace_id", workspace.id)
+        .maybeSingle();
+      if (customerError || !customer?.external_customer_id) {
+        return NextResponse.json({ success: false, error: "Telegram chat ID is missing for this conversation." }, { status: 400 });
+      }
+      const connectorUrl = process.env.TELEGRAM_CONNECTOR_URL?.trim();
+      const connectorSecret = process.env.TELEGRAM_CONNECTOR_SECRET;
+      if (!connectorUrl || !connectorSecret) {
+        return NextResponse.json({ success: false, error: "Telegram connector is not configured." }, { status: 503 });
+      }
+      let telegramResponse: Response;
+      try {
+        telegramResponse = await fetch(new URL("/v1/inbox/send", connectorUrl), {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-connector-secret": connectorSecret },
+          body: JSON.stringify({ workspaceId: workspace.id, chatId: customer.external_customer_id, text }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(25000),
+        });
+      } catch {
+        return NextResponse.json({ success: false, error: "Could not reach Telegram connector. Message was not saved as sent." }, { status: 502 });
+      }
+      const telegramResult = await telegramResponse.json().catch(() => ({}));
+      if (!telegramResponse.ok || telegramResult.ok !== true) {
+        return NextResponse.json({ success: false, error: typeof telegramResult.error === "string" ? telegramResult.error : "Telegram failed to send the reply." }, { status: 502 });
+      }
+      deliveryStatus = "sent";
+      providerMessageId = String(telegramResult.message?.id || "");
+      externallyDelivered = true;
+    }
+
     const { data: message, error: insertError } = await supabase
       .from("messages")
       .insert({
@@ -212,7 +305,10 @@ export async function POST(
         conversation_id: conversationId,
         sender_type: "agent",
         content: text,
-        delivery_status: "queued",
+        message_text: text,
+        delivery_status: deliveryStatus,
+        external_message_id: providerMessageId,
+        provider_event_id: providerMessageId ? `telegram:${conversation.customer_id}:${providerMessageId}` : null,
         ai_generated: false,
       })
       .select("*")
@@ -246,10 +342,9 @@ export async function POST(
     return NextResponse.json({
       success: true,
       message,
-      deliveryStatus: "queued",
-      externallyDelivered: false,
-      warning:
-        "Saved in SleepReply AI, but not sent to the external messaging channel yet.",
+      deliveryStatus,
+      externallyDelivered,
+      warning: externallyDelivered ? null : "Saved in SleepReply AI. External delivery is not yet connected for this channel.",
     });
   } catch (error) {
     console.error("Send inbox message: unexpected route error", error);
