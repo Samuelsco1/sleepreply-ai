@@ -180,6 +180,12 @@ export default function IntegrationsPage() {
   const [notice, setNotice] = useState("");
   const [telegramPersonalModal, setTelegramPersonalModal] = useState(false);
   const [connectingChannel, setConnectingChannel] = useState("");
+  const [telegramLive, setTelegramLive] = useState<{
+    phase: "disconnected" | "phone" | "code" | "password" | "ready" | "error";
+    profile?: { id?: number; first_name?: string; last_name?: string; username?: string } | null;
+    connectedAt?: string | null;
+    error?: string | null;
+  }>({ phase: "disconnected" });
 
   const loadChannels = useCallback(async (refresh = false) => {
     if (refresh) {
@@ -231,6 +237,20 @@ export default function IntegrationsPage() {
       }
 
       setChannels((data ?? []) as ConnectedChannel[]);
+
+      // Telegram personal-account status comes from the live TDLib connector.
+      // Do not trust the legacy connected_channels Telegram bot record.
+      try {
+        const liveResponse = await fetch(
+          "/dashboard/integrations/telegram-personal/status",
+          { cache: "no-store" }
+        );
+        const liveStatus = await liveResponse.json();
+        if (liveResponse.ok) setTelegramLive(liveStatus);
+        else setTelegramLive({ phase: "disconnected", error: liveStatus.error });
+      } catch {
+        setTelegramLive({ phase: "disconnected", error: "Telegram connector status unavailable." });
+      }
     } catch (err) {
       console.error("Integrations load error:", err);
       setError(
@@ -286,18 +306,47 @@ export default function IntegrationsPage() {
     setNotice(channel?.setupNote || `${channel?.name ?? "This channel"} setup is not available yet.`);
   };
 
-  const getChannelRecord = (channelId: string) => {
+  const getChannelRecord = (channelId: string): ConnectedChannel | undefined => {
+    if (channelId === "telegram") {
+      const liveConnected = telegramLive.phase === "ready";
+      const profileName = [
+        telegramLive.profile?.first_name,
+        telegramLive.profile?.last_name,
+      ].filter(Boolean).join(" ");
+      return {
+        id: "telegram-personal-live",
+        workspace_id: "",
+        channel: "telegram",
+        channel_account_id: liveConnected
+          ? (telegramLive.profile?.username
+              ? `@${telegramLive.profile.username}`
+              : String(telegramLive.profile?.id ?? "Telegram personal account"))
+          : null,
+        account_name: liveConnected
+          ? (profileName || (telegramLive.profile?.username
+              ? `@${telegramLive.profile.username}`
+              : "Telegram personal account"))
+          : null,
+        is_connected: liveConnected,
+        is_enabled: liveConnected,
+        created_at: telegramLive.connectedAt ?? null,
+        last_verified_at: telegramLive.connectedAt ?? null,
+        provider_metadata: telegramLive.profile ?? null,
+        token_expires_at: null,
+        connection_error: telegramLive.error ?? null,
+      };
+    }
     return channels.find(
       (record) => normalizeChannel(record.channel) === channelId
     );
   };
 
   const connectedCount = channels.filter(
-    (channel) => channel.is_connected && channel.is_enabled
-  ).length;
+    (channel) => normalizeChannel(channel.channel) !== "telegram" && channel.is_connected && channel.is_enabled
+  ).length + (telegramLive.phase === "ready" ? 1 : 0);
 
   const pausedCount = channels.filter(
-    (channel) => channel.is_connected && !channel.is_enabled
+    (channel) => normalizeChannel(channel.channel) !== "telegram" && channel.is_connected && !channel.is_enabled
   ).length;
 
   const filteredChannels = CHANNELS.filter((channel) => {
