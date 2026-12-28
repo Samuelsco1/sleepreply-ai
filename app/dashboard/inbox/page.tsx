@@ -94,7 +94,15 @@ const Globe = (props: IconProps) => <InlineIcon name="Globe" {...props} />;
    TYPES
 ------------------------------------------------------- */
 
-type Channel = "whatsapp" | "instagram" | "email" | "website";
+type Channel =
+  | "whatsapp"
+  | "instagram"
+  | "facebook"
+  | "telegram"
+  | "tiktok"
+  | "x"
+  | "email"
+  | "website";
 
 type Message = {
   id: string;
@@ -131,8 +139,12 @@ const channelDetails: Record<
 > = {
   whatsapp: { label: "WhatsApp", icon: MessageCircle, color: "#25D366" },
   instagram: { label: "Instagram", icon: Instagram, color: "#E1306C" },
-  email: { label: "Email", icon: Mail, color: "#3B82F6" },
-  website: { label: "Website", icon: Globe, color: "#6366F1" },
+  facebook: { label: "Facebook Messenger", icon: MessageSquare, color: "#1877F2" },
+  telegram: { label: "Telegram", icon: MessageCircle, color: "#229ED9" },
+  tiktok: { label: "TikTok", icon: Zap, color: "#111827" },
+  x: { label: "X / Twitter", icon: Globe, color: "#111111" },
+  email: { label: "Business Email", icon: Mail, color: "#3B82F6" },
+  website: { label: "Website Chat", icon: Globe, color: "#6366F1" },
 };
 
 /* -------------------------------------------------------
@@ -155,17 +167,26 @@ export default function InboxPage() {
           ? "pending"
           : "open";
       const rawChannel = (item.channel || "website").toLowerCase();
-      // Keep mapped values aligned with the Channel union and channelDetails.
-      // Messenger/Telegram are not currently represented in this Inbox UI,
-      // so they safely fall back to the Website channel display.
-      const channel: Channel =
-        rawChannel === "whatsapp"
-          ? "whatsapp"
-          : rawChannel === "instagram"
-            ? "instagram"
-            : rawChannel === "email"
-              ? "email"
-              : "website";
+      // Normalize channel names from connected providers and database records.
+      const channelAliases: Record<string, Channel> = {
+        whatsapp: "whatsapp",
+        whatsapp_business: "whatsapp",
+        instagram: "instagram",
+        facebook: "facebook",
+        messenger: "facebook",
+        facebook_messenger: "facebook",
+        telegram: "telegram",
+        telegram_personal: "telegram",
+        tiktok: "tiktok",
+        x: "x",
+        twitter: "x",
+        email: "email",
+        business_email: "email",
+        website: "website",
+        website_chat: "website",
+        webchat: "website",
+      };
+      const channel: Channel = channelAliases[rawChannel] || "website";
       const latest = item.latestMessage;
       const sender: Message["sender"] = latest?.senderType === "customer" ? "customer"
         : latest?.senderType === "ai" ? "ai" : "agent";
@@ -289,6 +310,7 @@ export default function InboxPage() {
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [channelFilter, setChannelFilter] = useState<Channel | "all">("all");
   const [draft, setDraft] = useState("");
   const [aiEnabled, setAiEnabled] = useState(true);
   const [showCustomerPanel, setShowCustomerPanel] = useState(true);
@@ -315,10 +337,12 @@ export default function InboxPage() {
         filter === "all" ||
         conversation.status === filter ||
         (filter === "unread" && conversation.unread > 0);
+      const matchesChannel =
+        channelFilter === "all" || conversation.channel === channelFilter;
 
-      return matchesSearch && matchesFilter;
+      return matchesSearch && matchesFilter && matchesChannel;
     });
-  }, [conversations, search, filter]);
+  }, [conversations, search, filter, channelFilter]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -394,7 +418,10 @@ export default function InboxPage() {
 
       setDraft("");
       setShowAiSuggestions(false);
-      notify(result.warning || "Reply saved to Supabase. External channel delivery is not connected yet.");
+      notify(
+        result.warning ||
+          `Reply saved to your inbox. Live delivery to ${channelDetails[selectedConversation.channel].label} depends on that channel's send connector being configured.`
+      );
     } catch (error) {
       notify(error instanceof Error ? error.message : "Message could not be saved.");
     }
@@ -662,6 +689,14 @@ export default function InboxPage() {
           <div className="sr-channel-filter">
             <span>CHANNELS</span>
             <div className="sr-channel-icons">
+              <button
+                title="All channels"
+                className={channelFilter === "all" ? "active" : ""}
+                onClick={() => setChannelFilter("all")}
+                aria-pressed={channelFilter === "all"}
+              >
+                <MessageSquare size={15} />
+              </button>
               {Object.entries(channelDetails).map(([key, channel]) => {
                 const Icon = channel.icon;
 
@@ -669,7 +704,9 @@ export default function InboxPage() {
                   <button
                     key={key}
                     title={channel.label}
-                    onClick={() => notify(`${channel.label} filter coming soon`)}
+                    className={channelFilter === key ? "active" : ""}
+                    onClick={() => setChannelFilter((current) => current === key ? "all" : key as Channel)}
+                    aria-pressed={channelFilter === key}
                   >
                     <Icon size={15} style={{ color: channel.color }} />
                   </button>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type InboxConversation = {
+export type InboxConversation = {
   id: string;
   channel: string | null;
   status: string | null;
@@ -10,12 +10,14 @@ type InboxConversation = {
   human_takeover: boolean | null;
   created_at?: string | null;
   updated_at?: string | null;
+
   customer: {
     id: string | null;
     name: string;
     email: string | null;
     phone: string | null;
   };
+
   latestMessage: {
     id: string;
     senderType: string;
@@ -31,12 +33,6 @@ type InboxApiResponse = {
   error?: string;
 };
 
-/**
- * Reusable hook for loading real Supabase inbox conversations.
- *
- * Use it inside app/dashboard/inbox/page.tsx:
- * const { conversations, loading, error, refresh } = useInboxConversations();
- */
 export function useInboxConversations() {
   const [conversations, setConversations] = useState<InboxConversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,7 +55,9 @@ export function useInboxConversations() {
       const result = (await response.json()) as InboxApiResponse;
 
       if (!response.ok || !result.success) {
-        throw new Error(result.error || "Unable to load inbox conversations.");
+        throw new Error(
+          result.error || "Unable to load inbox conversations."
+        );
       }
 
       setConversations(result.conversations ?? []);

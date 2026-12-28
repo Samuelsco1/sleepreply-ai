@@ -338,8 +338,142 @@ app.post('/v1/login/disconnect', async (req, res) => {
   }
 });
 
-// Inbox/auto-reply endpoints are intentionally not exposed in this initial connector slice.
-// Confirm Telegram's API terms and permissions before processing Telegram-derived message data with AI.
+// Telegram inbox endpoints. These expose chats/messages to SleepReply's authenticated
+// backend only; the connector secret must never be sent to browser code.
+app.get('/v1/inbox/chats', async (req, res) => {
+  try {
+    const workspaceId = requireWorkspaceId(req.query.workspaceId);
+    const session = getSession(workspaceId);
+    if (session.phase !== 'ready') {
+      return res.status(409).json({ error: 'Telegram account is not connected.' });
+    }
+
+    const limit = Math.min(Math.max(Number(req.query.limit || 50), 1), 100);
+    const result = await session.client.invoke({
+      _: 'getChats',
+      chat_list: { _: 'chatListMain' },
+      limit,
+    } as any);
+
+    const chatIds = (result as any)?.chat_ids || [];
+    const chats = await Promise.all(
+      chatIds.map(async (chatId: number) => {
+        try {
+          return await session.client.invoke({ _: 'getChat', chat_id: chatId } as any);
+        } catch {
+          return null;
+        }
+      })
+    );
+
+    return res.json({
+      ok: true,
+      chats: chats.filter(Boolean).map((chat: any) => ({
+        id: String(chat.id),
+        title: chat.title || '',
+        type: chat.type?._ || 'unknown',
+        unread_count: Number(chat.unread_count || 0),
+        last_message: chat.last_message || null,
+        photo: chat.photo?.small?.id || null,
+      })),
+    });
+  } catch (error) {
+    return res.status(400).json({
+      error: error instanceof Error ? error.message : 'Unable to load Telegram chats.',
+    });
+  }
+});
+
+app.get('/v1/inbox/chats/:chatId/messages', async (req, res) => {
+  try {
+    const workspaceId = requireWorkspaceId(req.query.workspaceId);
+    const session = getSession(workspaceId);
+    if (session.phase !== 'ready') {
+      return res.status(409).json({ error: 'Telegram account is not connected.' });
+    }
+
+    const chatId = Number(req.params.chatId);
+    if (!Number.isSafeInteger(chatId) || chatId === 0) {
+      return res.status(400).json({ error: 'Provide a valid Telegram chat ID.' });
+    }
+
+    const limit = Math.min(Math.max(Number(req.query.limit || 50), 1), 100);
+    const fromMessageId = Number(req.query.fromMessageId || 0);
+    const history = await session.client.invoke({
+      _: 'getChatHistory',
+      chat_id: chatId,
+      from_message_id: Number.isSafeInteger(fromMessageId) ? fromMessageId : 0,
+      offset: 0,
+      limit,
+      only_local: false,
+    } as any);
+
+    return res.json({
+      ok: true,
+      messages: ((history as any)?.messages || []).map((message: any) => ({
+        id: String(message.id),
+        chat_id: String(message.chat_id),
+        date: message.date,
+        is_outgoing: Boolean(message.is_outgoing),
+        sender_id: message.sender_id || null,
+        text: message.content?.text?.text || '',
+        content_type: message.content?._ || 'unknown',
+        sending_state: message.sending_state?._ || null,
+      })),
+    });
+  } catch (error) {
+    return res.status(400).json({
+      error: error instanceof Error ? error.message : 'Unable to load Telegram messages.',
+    });
+  }
+});
+
+app.post('/v1/inbox/chats/:chatId/messages', async (req, res) => {
+  try {
+    const workspaceId = requireWorkspaceId(req.body?.workspaceId);
+    const session = getSession(workspaceId);
+    if (session.phase !== 'ready') {
+      return res.status(409).json({ error: 'Telegram account is not connected.' });
+    }
+
+    const chatId = Number(req.params.chatId);
+    const text = String(req.body?.text || '').trim();
+    if (!Number.isSafeInteger(chatId) || chatId === 0) {
+      return res.status(400).json({ error: 'Provide a valid Telegram chat ID.' });
+    }
+    if (!text || text.length > 4000) {
+      return res.status(400).json({ error: 'Message must be between 1 and 4000 characters.' });
+    }
+
+    const sent = await session.client.invoke({
+      _: 'sendMessage',
+      chat_id: chatId,
+      input_message_content: {
+        _: 'inputMessageText',
+        text: { _: 'formattedText', text },
+        link_preview_options: { _: 'linkPreviewOptionsDisabled' },
+      },
+    } as any);
+
+    return res.json({
+      ok: true,
+      message: {
+        id: String((sent as any)?.id || ''),
+        chat_id: String(chatId),
+        text,
+        is_outgoing: true,
+        date: (sent as any)?.date || Math.floor(Date.now() / 1000),
+      },
+    });
+  } catch (error) {
+    return res.status(400).json({
+      error: error instanceof Error ? error.message : 'Unable to send Telegram message.',
+    });
+  }
+});
+
+// Note: these routes provide direct chat/history/send access. A separate callback or
+// polling worker is still needed to continuously mirror new Telegram updates into Supabase.
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`SleepReply TDLib connector listening on port ${PORT}`);
 });
