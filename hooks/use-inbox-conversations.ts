@@ -10,14 +10,12 @@ export type InboxConversation = {
   human_takeover: boolean | null;
   created_at?: string | null;
   updated_at?: string | null;
-
   customer: {
     id: string | null;
     name: string;
     email: string | null;
     phone: string | null;
   };
-
   latestMessage: {
     id: string;
     senderType: string;
@@ -33,6 +31,12 @@ type InboxApiResponse = {
   error?: string;
 };
 
+type TelegramSyncResponse = {
+  success: boolean;
+  synced?: number;
+  error?: string;
+};
+
 export function useInboxConversations() {
   const [conversations, setConversations] = useState<InboxConversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,13 +47,33 @@ export function useInboxConversations() {
     setError(null);
 
     try {
+      // Sync Telegram chats into Supabase first.
+      const telegramResponse = await fetch(
+        "/api/telegram-personal/inbox",
+        {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        }
+      );
+
+      const telegramResult =
+        (await telegramResponse.json()) as TelegramSyncResponse;
+
+      if (!telegramResponse.ok || !telegramResult.success) {
+        console.warn(
+          "Telegram sync failed:",
+          telegramResult.error || telegramResponse.status
+        );
+      }
+
+      // Load all conversations after the sync attempt.
       const response = await fetch("/api/inbox/conversations", {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
-        headers: {
-          Accept: "application/json",
-        },
+        headers: { Accept: "application/json" },
       });
 
       const result = (await response.json()) as InboxApiResponse;
@@ -65,7 +89,7 @@ export function useInboxConversations() {
       setError(
         err instanceof Error
           ? err.message
-          : "An unexpected error occurred while loading your inbox."
+          : "Unexpected error loading inbox conversations."
       );
     } finally {
       setLoading(false);
