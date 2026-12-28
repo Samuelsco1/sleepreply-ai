@@ -242,7 +242,7 @@ export default function IntegrationsPage() {
       // Do not trust the legacy connected_channels Telegram bot record.
       try {
         const liveResponse = await fetch(
-          "/dashboard/integrations/telegram-personal/status",
+          "/api/telegram-personal/status",
           { cache: "no-store" }
         );
         const liveStatus = await liveResponse.json();

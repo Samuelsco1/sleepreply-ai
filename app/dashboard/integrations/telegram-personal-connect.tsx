@@ -5,12 +5,21 @@ import { useCallback, useEffect, useState } from 'react';
 type TelegramStatus = {
   phase: 'disconnected' | 'phone' | 'code' | 'password' | 'ready' | 'error';
   profile?: {
+    id?: number;
     first_name?: string;
     last_name?: string;
     username?: string;
   } | null;
+  connectedAt?: string | null;
   error?: string | null;
   message?: string;
+};
+
+type TelegramAction = 'status' | 'start' | 'code' | 'password' | 'disconnect';
+
+type TelegramApiResponse = TelegramStatus & {
+  message?: string;
+  error?: string;
 };
 
 export default function TelegramPersonalConnect() {
@@ -22,25 +31,33 @@ export default function TelegramPersonalConnect() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  // Matches the route currently in your repository:
-  // app/dashboard/integrations/telegram-personal/[action]/route.ts
-  const endpoint = (action: string) =>
-    `/dashboard/integrations/telegram-personal/${encodeURIComponent(action)}`;
+  // Next.js API proxy route:
+  // app/api/telegram-personal/[action]/route.ts
+  // Example: /api/telegram-personal/status
+  const endpoint = (action: TelegramAction) =>
+    `/api/telegram-personal/${encodeURIComponent(action)}`;
 
   const call = useCallback(
-    async (action: string, payload?: Record<string, string>) => {
+    async (action: TelegramAction, payload?: Record<string, string>) => {
       const response = await fetch(endpoint(action), {
         method: action === 'status' ? 'GET' : 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers:
+          action === 'status'
+            ? undefined
+            : { 'content-type': 'application/json' },
         body: action === 'status' ? undefined : JSON.stringify(payload ?? {}),
         cache: 'no-store',
       });
 
-      const result = await response.json().catch(() => ({}));
+      const result = (await response.json().catch(() => ({}))) as TelegramApiResponse;
+
       if (!response.ok) {
-        throw new Error(result.error || `Telegram request failed (${response.status}).`);
+        throw new Error(
+          result.error || result.message || `Telegram request failed (${response.status}).`,
+        );
       }
-      return result as TelegramStatus & { message?: string };
+
+      return result;
     },
     [],
   );
@@ -49,9 +66,13 @@ export default function TelegramPersonalConnect() {
     try {
       const result = await call('status');
       setStatus(result);
-      if (result.error) setError(result.error);
-    } catch {
-      // Keep the current UI state if the connector is temporarily unavailable.
+      setError(result.error || '');
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'Unable to retrieve Telegram connection status.',
+      );
     }
   }, [call]);
 
@@ -59,7 +80,7 @@ export default function TelegramPersonalConnect() {
     void refresh();
   }, [refresh]);
 
-  async function run(action: string, payload?: Record<string, string>) {
+  async function run(action: Exclude<TelegramAction, 'status'>, payload?: Record<string, string>) {
     setBusy(true);
     setError('');
     setNotice('');
@@ -68,6 +89,8 @@ export default function TelegramPersonalConnect() {
       const result = await call(action, payload);
       setStatus(result);
       setNotice(result.message || 'Telegram status updated.');
+
+      // Refresh the connector's current login phase after each action.
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Telegram connection failed.');
