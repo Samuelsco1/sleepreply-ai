@@ -1204,7 +1204,10 @@ export default function InboxPage() {
               </div>
 
               <h3>{selectedConversation.name}</h3>
-              <span>{selectedConversation.email}</span>
+              <span>{selectedConversation.email || "Email not provided"}</span>
+              <span className="sr-profile-channel" style={{ color: channelDetails[selectedConversation.channel].color }}>
+                {channelDetails[selectedConversation.channel].label} customer
+              </span>
 
               <div className="sr-customer-actions">
                 <button
@@ -1215,8 +1218,8 @@ export default function InboxPage() {
                 </button>
 
                 <button
-                  onClick={() => notify("Customer profile coming soon")}
-                  title="View profile"
+                  onClick={() => copyMessage(selectedConversation.id)}
+                  title="Copy customer/conversation ID"
                 >
                   <User size={16} />
                 </button>
@@ -1234,6 +1237,16 @@ export default function InboxPage() {
               <div className="sr-customer-section-title">
                 <span>Customer overview</span>
                 <ChevronDown size={15} />
+              </div>
+
+              <div className="sr-customer-detail">
+                <span>Conversation ID</span>
+                <strong title={selectedConversation.id}>{selectedConversation.id.slice(0, 12)}…</strong>
+              </div>
+
+              <div className="sr-customer-detail">
+                <span>Channel</span>
+                <strong>{channelDetails[selectedConversation.channel].label}</strong>
               </div>
 
               <div className="sr-customer-detail">
