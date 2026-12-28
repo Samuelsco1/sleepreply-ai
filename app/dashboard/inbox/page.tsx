@@ -717,8 +717,23 @@ export default function InboxPage() {
             </div>
           </div>
 
+          {(inboxLoading || inboxError) && (
+            <div className={`sr-inbox-load-state ${inboxError ? "is-error" : "is-loading"}`} role="status">
+              {inboxLoading ? "Loading conversations…" : `Inbox failed to load: ${inboxError}`}
+              {inboxError && <button type="button" onClick={() => void refreshInbox()}>Try again</button>}
+            </div>
+          )}
+
           {/* List */}
           <div className="sr-conversation-items">
+            {!inboxLoading && !inboxError && filteredConversations.length === 0 && (
+              <div className="sr-inbox-empty-list">
+                <MessageSquare size={22} />
+                <strong>No conversations found</strong>
+                <span>Connected customer conversations will appear here.</span>
+                <button type="button" onClick={() => void refreshInbox()}>Refresh inbox</button>
+              </div>
+            )}
             {filteredConversations.map((conversation) => {
               const ChannelIcon = channelDetails[conversation.channel].icon;
 
@@ -942,6 +957,12 @@ export default function InboxPage() {
                 <div className="sr-chat-date-divider">
                   <span>Today</span>
                 </div>
+
+                {historyLoading && (
+                  <div className="sr-chat-history-loading" role="status">
+                    <span className="sr-inbox-spinner" /> Loading conversation messages…
+                  </div>
+                )}
 
                 {!historyLoading && selectedConversation.messages.length === 0 && (
                   <div className="sr-chat-empty-history" role="status">
