@@ -83,54 +83,65 @@ export async function GET(
       );
     }
 
-    // On opening a Telegram thread, pull recent history from the authenticated
-    // TDLib personal account and persist unseen provider messages.
+    // Sync Telegram history when available. Connector/schema failures are logged,
+    // but must not prevent already-saved messages from loading in the Inbox.
+    let telegramSyncWarning: string | null = null;
     if (String(conversation.channel || "").toLowerCase().includes("telegram")) {
-      const { data: customer, error: customerError } = await supabase
-        .from("customers")
-        .select("external_customer_id")
-        .eq("id", conversation.customer_id)
-        .eq("workspace_id", workspace.id)
-        .maybeSingle();
-      if (customerError) throw customerError;
-      if (customer?.external_customer_id) {
+      try {
+        const { data: customer, error: customerError } = await supabase
+          .from("customers")
+          .select("external_customer_id")
+          .eq("id", conversation.customer_id)
+          .eq("workspace_id", workspace.id)
+          .maybeSingle();
+        if (customerError) throw customerError;
+        const chatId = customer?.external_customer_id;
         const connectorUrl = process.env.TELEGRAM_CONNECTOR_URL?.trim();
         const connectorSecret = process.env.TELEGRAM_CONNECTOR_SECRET;
-        if (connectorUrl && connectorSecret) {
-          const historyUrl = new URL(`/v1/inbox/chats/${encodeURIComponent(customer.external_customer_id)}/messages`, connectorUrl);
+        if (!chatId) telegramSyncWarning = "Telegram chat ID is not saved for this customer.";
+        else if (!connectorUrl || !connectorSecret) telegramSyncWarning = "Telegram connector environment settings are missing.";
+        else {
+          const historyUrl = new URL(`/v1/inbox/chats/${encodeURIComponent(String(chatId))}/messages`, connectorUrl);
           historyUrl.searchParams.set("workspaceId", workspace.id);
           historyUrl.searchParams.set("limit", "80");
           const historyResponse = await fetch(historyUrl, {
             headers: { "x-connector-secret": connectorSecret },
             cache: "no-store",
-            signal: AbortSignal.timeout(25000),
+            signal: AbortSignal.timeout(20000),
           });
           const historyResult = await historyResponse.json().catch(() => ({}));
-          if (historyResponse.ok && Array.isArray(historyResult.messages)) {
-            for (const telegramMessage of historyResult.messages as Array<Record<string, unknown>>) {
-              const providerId = `telegram:${customer.external_customer_id}:${String(telegramMessage.id)}`;
-              const exists = await supabase.from("messages").select("id")
-                .eq("workspace_id", workspace.id).eq("provider_event_id", providerId).maybeSingle();
-              if (exists.error) throw exists.error;
-              if (exists.data) continue;
+          if (!historyResponse.ok || !Array.isArray(historyResult.messages)) {
+            telegramSyncWarning = typeof historyResult.error === "string" ? historyResult.error : `Telegram history request failed (${historyResponse.status}).`;
+          } else {
+            for (const item of historyResult.messages as Array<Record<string, unknown>>) {
+              const text = String(item.text || (item.content_type ? `[${String(item.content_type)}]` : "[Unsupported Telegram message]"));
+              const externalId = String(item.id ?? "");
+              if (!externalId) continue;
+              // Dedupe by the common external_message_id field. If an optional
+              // provider_event_id column exists it can be added in a migration.
+              const existing = await supabase.from("messages").select("id")
+                .eq("workspace_id", workspace.id)
+                .eq("conversation_id", conversationId)
+                .eq("external_message_id", externalId)
+                .maybeSingle();
+              if (existing.error) throw existing.error;
+              if (existing.data) continue;
               const saved = await supabase.from("messages").insert({
                 workspace_id: workspace.id,
                 conversation_id: conversationId,
-                external_message_id: String(telegramMessage.id),
-                provider_event_id: providerId,
-                sender_type: (telegramMessage.is_outgoing ?? telegramMessage.outgoing) ? "agent" : "customer",
-                content: String(telegramMessage.text || (telegramMessage.content_type ? `[${String(telegramMessage.content_type)}]` : "")),
-                message_text: String(telegramMessage.text || (telegramMessage.content_type ? `[${String(telegramMessage.content_type)}]` : "")),
+                external_message_id: externalId,
+                sender_type: Boolean(item.is_outgoing ?? item.outgoing) ? "agent" : "customer",
+                content: text,
                 delivery_status: "received",
                 ai_generated: false,
-                provider_payload: telegramMessage,
               });
               if (saved.error) throw saved.error;
             }
-          } else {
-            console.warn("Telegram history sync skipped:", historyResult.error || historyResponse.status, historyResult);
           }
         }
+      } catch (syncError) {
+        console.error("Telegram history sync failed (saved history will still load):", syncError);
+        telegramSyncWarning = "Could not sync new Telegram messages. Saved messages are still available.";
       }
     }
 
@@ -155,7 +166,7 @@ export async function GET(
       sender_type: row.sender_type ?? row.sender ?? row.role ?? "unknown",
     }));
 
-    return NextResponse.json({ success: true, conversationId, messages });
+    return NextResponse.json({ success: true, conversationId, messages, syncWarning: telegramSyncWarning });
   } catch (error) {
     console.error("Inbox messages: unexpected route error", error);
     return NextResponse.json(
